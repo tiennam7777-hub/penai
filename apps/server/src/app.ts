@@ -2097,6 +2097,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         agentName: agentById.get(c.agentId)?.name ?? null,
         enabled: c.enabled,
         requirePairing: c.requirePairing,
+        connection: c.kind === "zalo_personal" ? (() => {
+          const runtime = channelHandlers.get(c.id)?.channel;
+          if (!isPersonalChannel(runtime)) return null;
+          const status = runtime.status();
+          return { connected: status.connected, listening: status.listening, error: status.error };
+        })() : undefined,
         // config không chứa secret (secret nằm ở token_encrypted) — UI cần để sửa
         config: c.config ?? {},
       })),

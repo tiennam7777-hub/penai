@@ -14,6 +14,7 @@ import {
   type Undo,
 } from "zca-js";
 import { BoundedRunner } from "./bounded-runner.js";
+import { monitorZaloListener, zaloListenerSocket } from "./zalo-listener-health.js";
 import { ZaloSendGate, isZaloSendRequest } from "./zalo-send-gate.js";
 import { stripToPlain } from "./format.js";
 import type {
@@ -453,6 +454,11 @@ export class ZaloPersonalChannel implements Channel {
   private api: API | null = null;
   private running = false;
   private listening = false;
+  private listenerEpoch = 0;
+  private listenerMonitor: (() => void) | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempts = 0;
+  private loginAbort: AbortController | null = null;
   private credentials: Credentials | null;
   private account: ZaloPersonalAccount | null = null;
   private lastError: string | null = null;
@@ -516,12 +522,17 @@ export class ZaloPersonalChannel implements Channel {
     return this.openDirect && chatKey.startsWith("direct:");
   }
 
-  private newZalo(): Zalo {
+  private newZalo(requestSignal?: () => AbortSignal | undefined): Zalo {
     return new Zalo({
       logging: false,
       selfListen: true,
       imageMetadataGetter,
-      polyfill: (input, init) => this.fetchZalo(input, init),
+      polyfill: (input, init) => {
+        const signal = requestSignal?.();
+        return this.fetchZalo(input, signal
+          ? { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal }
+          : init);
+      },
     });
   }
 
@@ -554,11 +565,12 @@ export class ZaloPersonalChannel implements Channel {
     );
     if (!this.credentials) return;
     try {
-      const api = await this.newZalo().login(this.credentials);
-      await this.activate(api);
+      await this.restoreSession();
     } catch (error) {
+      if (!this.running || !this.credentials) return;
       this.lastError = `Không khôi phục được phiên Zalo: ${errorMessage(error)}. Hãy quét QR lại.`;
       this.deps.onError?.(new Error(this.lastError));
+      this.scheduleReconnect("khôi phục phiên thất bại");
     }
   }
 
@@ -572,6 +584,48 @@ export class ZaloPersonalChannel implements Channel {
     this.api = null;
     this.mutualGroupCache.clear();
     await this.runner.drain(10_000);
+  }
+
+  private async restoreSession(): Promise<void> {
+    const credentials = this.credentials;
+    if (!this.running || !credentials || this.currentQrId) return;
+    const epoch = this.listenerEpoch;
+    const abort = new AbortController();
+    this.loginAbort = abort;
+    const timeout = setTimeout(() => abort.abort(new Error("Zalo login quá hạn 45 giây")), 45_000);
+    timeout.unref?.();
+    try {
+      const api = await this.newZalo(() => this.loginAbort === abort ? abort.signal : undefined).login(credentials);
+      if (!this.running || epoch !== this.listenerEpoch || credentials !== this.credentials) {
+        api.listener.stop();
+        return;
+      }
+      await this.activate(api);
+    } finally {
+      clearTimeout(timeout);
+      if (this.loginAbort === abort) this.loginAbort = null;
+    }
+  }
+
+  private scheduleReconnect(reason: string): void {
+    if (!this.running || !this.credentials || this.currentQrId || this.reconnectTimer) return;
+    this.listening = false;
+    const delay = Math.min(60_000, 5_000 * 2 ** Math.min(this.reconnectAttempts++, 4));
+    this.lastError = `Luồng nhận Zalo gián đoạn; tự nối lại sau ${delay / 1_000} giây (${reason})`;
+    logger.warn(`zalo.listener_reconnect: channel ${this.id}, ${reason}, delay_ms=${delay}`);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.stopListener();
+      this.api = null;
+      const epoch = this.listenerEpoch;
+      void this.restoreSession().catch((error) => {
+        if (!this.running || epoch !== this.listenerEpoch || !this.credentials) return;
+        this.lastError = `Không nối lại được Zalo: ${errorMessage(error)}`;
+        this.deps.onError?.(new Error(this.lastError));
+        this.scheduleReconnect("đăng nhập lại thất bại");
+      });
+    }, delay);
+    this.reconnectTimer.unref?.();
   }
 
   isRunning(): boolean {
@@ -629,6 +683,8 @@ export class ZaloPersonalChannel implements Channel {
         return { id: current.id };
       }
     }
+
+    this.stopListener();
 
     const id = randomUUID();
     const attempt: QrAttempt = {
@@ -1108,9 +1164,14 @@ export class ZaloPersonalChannel implements Channel {
   }
 
   private async activate(api: API): Promise<void> {
+    const epoch = this.listenerEpoch;
     api.custom("penaiDecodeSendResponse", async ({ utils, props }: { utils: { resolve: (response: Response) => Promise<unknown> }; props: Response }) => utils.resolve(props));
     this.decodeSendResponse = (response) => (api as unknown as { penaiDecodeSendResponse: (r: Response) => Promise<{ msgId?: string | number }> }).penaiDecodeSendResponse(response);
     const info = await api.fetchAccountInfo();
+    if (!this.running || epoch !== this.listenerEpoch) {
+      api.listener.stop();
+      throw new Error("Phiên Zalo đã được dừng hoặc thay thế");
+    }
     const profile = info.profile;
     this.stopListener();
     this.api = api;
@@ -1135,10 +1196,15 @@ export class ZaloPersonalChannel implements Channel {
   }
 
   private attachListener(api: API): void {
+    const epoch = ++this.listenerEpoch;
+    const current = () => this.running && this.api === api && epoch === this.listenerEpoch;
     api.listener.on("message", (message) => {
+      if (!current()) return;
+      this.reconnectAttempts = 0;
       this.runner.run(() => this.handleMessage(message));
     });
     api.listener.on("undo", (undo) => {
+      if (!current()) return;
       const chatKey = `${undo.isGroup ? "group" : "direct"}:${undo.threadId}`;
       const pending = this.handleUndo(undo).catch((error) =>
         logger.warn(`zalo.undo_event_fail: ${errorMessage(error)}`));
@@ -1148,6 +1214,7 @@ export class ZaloPersonalChannel implements Channel {
       });
     });
     api.listener.on("reaction", (reaction) => {
+      if (!current()) return;
       try {
         const data = reaction.data;
         const target = data.content?.rMsg?.[0];
@@ -1167,19 +1234,38 @@ export class ZaloPersonalChannel implements Channel {
       }
     });
     api.listener.on("connected", () => {
+      if (!current()) return;
+      logger.info(`zalo.listener_connected: channel ${this.id}`);
+    });
+    api.listener.on("cipher_key", () => {
+      if (!current()) return;
       this.listening = true;
       this.lastError = null;
+      logger.info(`zalo.listener_ready: channel ${this.id}`);
     });
     api.listener.on("error", (error) => {
+      if (!current()) return;
       this.lastError = `Listener Zalo lỗi: ${errorMessage(error)}`;
       this.deps.onError?.(new Error(this.lastError));
     });
-    api.listener.on("closed", (_code, reason) => {
+    api.listener.on("disconnected", (code) => {
+      if (!current()) return;
       this.listening = false;
-      if (reason) this.lastError = `Listener Zalo đã đóng: ${reason}`;
+      logger.warn(`zalo.listener_disconnected: channel ${this.id}, code=${code}`);
     });
-    api.listener.start({ retryOnClose: true });
-    this.listening = true;
+    api.listener.on("closed", (code) => {
+      if (!current()) return;
+      this.listening = false;
+      logger.warn(`zalo.listener_closed: channel ${this.id}, code=${code}`);
+      this.scheduleReconnect(`socket đóng, code=${code}`);
+    });
+    // Own one retry loop; zca-js' retries otherwise leave stale timers on replaced sessions.
+    api.listener.start({ retryOnClose: false });
+    const socket = zaloListenerSocket(api.listener);
+    if (!socket) throw new Error("Không đọc được socket zca-js để kiểm tra luồng nhận");
+    this.listenerMonitor = monitorZaloListener(socket, () => this.listening, (reason) => {
+      if (current()) this.scheduleReconnect(reason);
+    });
   }
 
   private async importGroupHistory(api: API): Promise<void> {
@@ -1217,9 +1303,18 @@ export class ZaloPersonalChannel implements Channel {
   }
 
   private stopListener(): void {
-    if (this.api && this.listening) {
+    ++this.listenerEpoch;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.listenerMonitor?.();
+    this.listenerMonitor = null;
+    this.loginAbort?.abort();
+    this.loginAbort = null;
+    if (this.api) {
+      const socket = zaloListenerSocket(this.api.listener);
       try {
         this.api.listener.stop();
+        socket?.terminate();
       } catch {
         // Listener đã đóng thì không cần làm thêm.
       }

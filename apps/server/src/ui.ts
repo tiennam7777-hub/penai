@@ -2269,7 +2269,8 @@ export const INDEX_HTML = `<!doctype html>
         var s = j.status;
         if (s.connected) {
           $("#zpState", dlg).innerHTML = '<span class="pill ok">đã kết nối</span> ' + esc(s.account ? s.account.name : P) +
-            (s.listening ? ' · đang nhận tin' : ' · listener đang nối lại');
+            (s.listening ? ' · đang nhận tin' : ' · luồng nhận đang nối lại') +
+            (s.error ? ' · <span class="err">' + esc(s.error) + '</span>' : '');
           $("#zpLogin", dlg).style.display = "none";
           $("#zpLogout", dlg).style.display = "inline-block";
           $("#zpQr", dlg).innerHTML = "";
@@ -2465,7 +2466,10 @@ export const INDEX_HTML = `<!doctype html>
             "<td><code>" + esc(channelKindLabel(r.kind)) + "</code></td><td>" + esc(r.name) + "</td>" +
             "<td>" + (r.agentName ? esc(r.agentName) + " <code>" + esc(r.agentKey) + "</code>" : "<span class='err'>chưa gắn</span>") + "</td>" +
             "<td>" + (r.requirePairing ? '<span class="pill">duyệt tay</span>' : '<span class="pill ok">mở</span>') + "</td>" +
-            "<td>" + (r.enabled ? '<span class="pill ok">đang chạy</span>' : '<span class="pill">tạm dừng</span>') + "</td>";
+            "<td>" + (!r.enabled ? '<span class="pill">tạm dừng</span>' : r.kind === "zalo_personal"
+              ? '<span class="pill ' + (r.connection && r.connection.listening ? 'ok' : '') + '" title="' + esc(r.connection && r.connection.error || '') + '">' +
+                (r.connection && r.connection.listening ? 'đang nhận tin' : r.connection && r.connection.connected ? 'đang nối lại' : 'chưa kết nối') + '</span>'
+              : '<span class="pill ok">đang chạy</span>') + "</td>";
           var td = el("td");
           var edit = el("button", { "class": "ghost sm" }, "Sửa");
           edit.onclick = function () { openChannelDialog(r, kinds, load); };

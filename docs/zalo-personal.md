@@ -1,5 +1,20 @@
 # Zalo cá nhân trong PenAI
 
+## Tự khôi phục luồng nhận tin
+
+PenAI kiểm tra socket riêng của từng kênh bằng heartbeat mỗi 30 giây. Nếu socket
+không phản hồi trong 90 giây hoặc không hoàn tất kết nối trong 45 giây, kênh tự
+đăng nhập lại bằng phiên đã lưu, thử lại có giãn cách 5–60 giây. Không dùng việc
+khách ít nhắn làm dấu hiệu mất kết nối. Tắt kênh hoặc ngắt đăng nhập sẽ hủy tự nối
+lại; cơ chế này không tự gửi tin và không thay đổi quyền duyệt hay AI của từng chat.
+
+Channels hiển thị trạng thái nhận thực tế thay cho chỉ báo kênh đang bật. Nhật ký
+`zalo.listener_ready`, `zalo.listener_disconnected`, `zalo.listener_closed` và
+`zalo.listener_reconnect` có ID kênh và mã đóng kết nối để điều tra. Kiểm tra
+transport dựa trên cấu trúc socket của zca-js 2.1.2 đã ghim phiên bản; cần kiểm tra
+lại bridge và test khi nâng thư viện. Tin gửi trong thời gian gián đoạn chưa được
+bảo đảm tự tải bù.
+
 Tài liệu đầy đủ về kênh **Zalo cá nhân** (`zalo_personal`) — cập nhật tới bản **1.6.0**.
 
 Một tài khoản Zalo cá nhân đăng nhập bằng QR trở thành một kênh của PenAI. Trên kênh đó có:

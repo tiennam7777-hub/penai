@@ -14,7 +14,7 @@
     "grammy": "^1.30.0",
     "image-dimensions": "^2.6.0",
     "qrcode": "1.5.4",
-    "zca-js": "^2.1.2"
+    "zca-js": "2.1.2"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6"
