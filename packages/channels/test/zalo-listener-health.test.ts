@@ -110,6 +110,17 @@ function setup() {
 }
 
 describe("Zalo listener recovery lifecycle", () => {
+  it("does not repeatedly log in a parked channel whose saved login is rejected at startup", async () => {
+    const { channel, login } = setup();
+    login.mockRejectedValue(new Error("Đăng nhập thất bại"));
+    await channel.start();
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(channel.status().connected).toBe(false);
+    expect(channel.status().error).toContain("quét QR");
+    await channel.stop();
+  });
+
   it("authenticates before reporting ready and reconnects a silent transport with a fresh session", async () => {
     const { channel, login } = setup();
     const first = fakeApi(), second = fakeApi();

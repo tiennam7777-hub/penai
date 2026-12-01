@@ -570,7 +570,9 @@ export class ZaloPersonalChannel implements Channel {
       if (!this.running || !this.credentials) return;
       this.lastError = `Không khôi phục được phiên Zalo: ${errorMessage(error)}. Hãy quét QR lại.`;
       this.deps.onError?.(new Error(this.lastError));
-      this.scheduleReconnect("khôi phục phiên thất bại");
+      // A credential that already failed at startup may be long-expired (e.g. a parked channel).
+      // zca-js collapses invalid login responses into this error; don't start a login loop for it.
+      if (errorMessage(error) !== "Đăng nhập thất bại") this.scheduleReconnect("khôi phục phiên thất bại");
     }
   }
 
