@@ -4622,7 +4622,7 @@ export const INDEX_HTML = `<!doctype html>
 
   PAGES.inbox = function () {
     var m = page("Inbox", "Nhiều người cùng xem và trả lời khách trên Zalo, WhatsApp và Messenger Fanpage. Nhân viên trả lời thì AI tự tạm im trong hội thoại đó.");
-    var S = { channels: [], canManage: false, afterHours: null, ch: null, threads: [], total: 0, tags: [], tag: "", quick: [], quickMatches: [], quickToken: null, quickIndex: 0, hidden: false, cur: null, msgs: [], filter: "", kind: "", imgs: [], loadingAttach: false, file: null, reply: null, es: null, seq: 0, lastStaffSent: null,
+    var S = { channels: [], canManage: false, afterHours: null, ch: null, threads: [], total: 0, tags: [], tag: "", quick: [], quickMatches: [], quickToken: null, quickIndex: 0, hidden: false, cur: null, msgs: [], filter: "", kind: "", imgs: [], loadingAttach: false, sending: false, file: null, reply: null, es: null, seq: 0, lastStaffSent: null,
       detailsOpen: false, detailsTab: "info", detailsCategory: "media", exploreRows: [], exploreNext: null, exploreSeq: 0, exploreQ: "", exploreSender: "", exploreDirection: "", exploreSenders: [], jumped: false,
       mutualGroups: [], mutualIncomplete: false, mutualLoading: false, mutualError: "", mutualSeq: 0 };
     var top = el("div", { "class": "row", style: "margin-bottom:10px" });
@@ -4850,7 +4850,7 @@ export const INDEX_HTML = `<!doctype html>
     function renderReply() {
       var box = $("#ibxReply"); if (!box) return;
       var x = S.reply;
-      if (!x) { box.innerHTML = ""; $("#ibxAttach").disabled = S.loadingAttach; return; }
+      if (!x) { box.innerHTML = ""; $("#ibxAttach").disabled = S.loadingAttach || S.sending; return; }
       var md = x.media || {};
       var src = md.file ? "/v1/inbox/" + S.ch + "/file?p=" + encodeURIComponent(md.file) : (md.url || "");
       var preview = x.contentType === "photo" ? (src ? '<img src="' + esc(src) + '" alt="Ảnh được chọn" referrerpolicy="no-referrer">' : "[Hình ảnh]") : esc(String(x.text || "").slice(0, 160));
@@ -5303,6 +5303,7 @@ export const INDEX_HTML = `<!doctype html>
       });
     }
     function takeFiles(files) {
+      if (S.sending) { toast("Đang gửi, vui lòng chờ", true); return; }
       var list = Array.prototype.slice.call(files || []);
       if (!list.length) return;
       if (S.reply) { toast("Trả lời trích dẫn chỉ hỗ trợ lời nhắn chữ", true); return; }
@@ -5345,6 +5346,7 @@ export const INDEX_HTML = `<!doctype html>
       }
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
+        if (e.repeat || S.sending) return;
         if (orchidStaffCommand()) { send(); return; }
         if (S.quickMatches.length) { chooseQuickReply(S.quickMatches[S.quickIndex]); return; }
         if (S.quickToken) { toast("Không tìm thấy mã tin nhắn nhanh này", true); return; }
@@ -5357,18 +5359,19 @@ export const INDEX_HTML = `<!doctype html>
       $("#ibxText").value = "-ld"; send();
     };
     function send() {
-      if (!S.cur || S.loadingAttach) return;
+      // Enter calls this directly, even when the Send button is disabled.
+      if (!S.cur || S.loadingAttach || S.sending) return;
       if (orchidStaffCommand() === "-ld") {
         if (S.imgs.length || S.file || S.reply || S.cur.virtual) { toast("Bỏ trích dẫn/file và chọn hội thoại đã có trước khi dùng -ld", true); return; }
         var delegateButton = $("#ibxSend"), delegateChannel = S.ch, delegateThread = S.cur.threadId;
-        delegateButton.disabled = true;
+        S.sending = true; delegateButton.disabled = true;
         var recent = S.lastStaffSent;
         var expected = recent && recent.channelId === delegateChannel && recent.threadId === delegateThread ? recent.text : null;
         api("/v1/inbox/" + delegateChannel + "/threads/" + encodeURIComponent(delegateThread) + "/delegate", { method: "POST", body: expected ? { expectedText: expected } : {} }).then(function () {
           if (S.ch === delegateChannel && S.cur && S.cur.threadId === delegateThread) { $("#ibxText").value = ""; hideQuickSuggestions(); }
           S.lastStaffSent = null;
           toast("AI đã thực hiện lời nhắn vừa rồi");
-        }).catch(function (e) { toast(e.message, true); }).then(function () { delegateButton.disabled = false; });
+        }).catch(function (e) { toast(e.message, true); }).finally(function () { S.sending = false; delegateButton.disabled = S.loadingAttach; });
         return;
       }
       var text = $("#ibxText").value, body = {};
@@ -5381,6 +5384,7 @@ export const INDEX_HTML = `<!doctype html>
       }
       if (S.cur.virtual && S.cur.name) body.threadName = S.cur.name;
       if (!body.text && !body.images && !body.file) return;
+      S.sending = true;
       var btn = $("#ibxSend"); btn.disabled = true;
       var tid = S.cur.threadId, channelId = S.ch, attachButton = $("#ibxAttach"); attachButton.disabled = true;
       api("/v1/inbox/" + channelId + "/threads/" + encodeURIComponent(tid) + "/send", { method: "POST", body: body }).then(function (res) {
@@ -5391,7 +5395,7 @@ export const INDEX_HTML = `<!doctype html>
         $("#ibxText").value = ""; hideQuickSuggestions(); S.imgs = []; S.file = null; S.reply = null; renderImg(); renderReply();
         // Tin mới tự về qua realtime; phòng khi mất kết nối realtime thì tải lại sau 2 giây
         setTimeout(function () { if (S.ch === channelId && S.cur && S.cur.threadId === tid) api("/v1/inbox/" + channelId + "/threads/" + encodeURIComponent(tid) + "/messages?limit=50").then(function (j) { if (S.ch === channelId && S.cur && S.cur.threadId === tid && (j.messages || []).length !== S.msgs.length) { S.msgs = j.messages; renderMsgs(false); } }).catch(function () {}); }, 2000);
-      }).catch(function (e) { toast(e.message, true); }).then(function () { btn.disabled = false; attachButton.disabled = !!S.reply || S.loadingAttach; var textBox = $("#ibxText"); if (textBox) textBox.focus(); });
+      }).catch(function (e) { toast(e.message, true); }).finally(function () { S.sending = false; btn.disabled = S.loadingAttach; attachButton.disabled = !!S.reply || S.loadingAttach; var textBox = $("#ibxText"); if (textBox) textBox.focus(); });
     }
     function connectEs() {
       stopEs();
