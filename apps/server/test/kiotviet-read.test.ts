@@ -1,5 +1,5 @@
 import { describe,it,expect,vi,afterEach } from 'vitest';
-import { KvQuery,applyKvPolicy,kvNormalize,kvPagePath,kvParsePage,kvCsv,kvGet,kvExportColumns,kvFlatten } from '../src/kiotviet-read.js';
+import { KvQuery,applyKvPolicy,kvNormalize,kvPagePath,kvParsePage,kvCsv,kvCsvCell,kvGet,kvExportColumns,kvFlatten } from '../src/kiotviet-read.js';
 import { encryptSecret } from '@penai/shared';
 import { mcpResourceRequest, mcpTokenResourceMatches } from '../src/mcp-server.js';
 const admin={branches:null,financial:true};const restricted={branches:[1],financial:false};
@@ -57,6 +57,7 @@ describe('KiotViet read authorization and real API filter conventions',()=>{
     expect(kvFlatten(row)).toHaveLength(2);const csv=kvCsv([row]);expect(csv).toContain("'  =IMPORTXML");expect(csv).toContain('line_quantity');
     expect(kvExportColumns('invoices',false)).not.toContain('line_price');
     expect(kvExportColumns('invoices',true)).toContain('line_price');
+    expect(kvCsvCell(-3)).toBe('"-3"');expect(kvCsvCell('-3+2')).toBe('"\'-3+2"');
   });
   it('uses saved encrypted credentials only on OAuth and fixed GET destinations; sanitizes API failures',async()=>{
     vi.stubEnv('PENAI_MASTER_KEY',Buffer.alloc(32,1).toString('base64'));

@@ -72,7 +72,7 @@ Tồn kho là ảnh hiện tại theo chi nhánh (`onHand`/`reserved`); không p
 
 1. Mở PenAI → KiotViet, tạo query với kỳ/chi nhánh cần đọc.
 2. Chờ `complete`, bấm **Tải CSV để nhập Google Sheets**.
-3. Tạo một Google Sheet riêng tư → **File → Import → Upload**, chọn CSV; nhập vào tab mới. Tắt tự chuyển văn bản thành số/ngày/công thức nếu hộp nhập có lựa chọn đó.
+3. Tạo một Google Sheet riêng tư → **File → Import → Upload**, chọn CSV; nhập vào tab mới. Kiểm tra mã hàng giữ đúng số 0 đầu và cột số lượng/giá được nhận là số. Văn bản có nguy cơ thành công thức đã được vô hiệu hóa trong CSV.
 4. Kết nối Google Drive trong ChatGPT/Dot nếu tài khoản hỗ trợ, hoặc mở Sheet bằng trình duyệt của Dot đã đăng nhập. Chỉ chia sẻ cho đúng tài khoản cần xem, không bật “Anyone with the link”.
 
 CSV UTF-8 có BOM, dấu phẩy, một dòng cho mỗi dòng chứng từ hoặc tồn tại một chi nhánh. `id`, `code`, `branchId` là chứng từ; `line_*` là hàng hóa; `inventory_*` là tồn. **Không cộng lặp `total` của chứng từ qua từng dòng hàng**. Văn bản có dấu mở công thức được vô hiệu hóa khi xuất CSV. Giữ job ID và bộ lọc đi kèm bản xuất để đối soát.

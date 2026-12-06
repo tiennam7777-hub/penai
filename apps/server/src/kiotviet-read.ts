@@ -136,7 +136,7 @@ export function kvFlatten(row:Record<string,unknown>):Record<string,unknown>[] {
 }
 /** Prefix untrusted spreadsheet formula text, including text hidden behind whitespace. */
 export function kvCsvCell(v:unknown):string {
-  let s=v==null?'':String(v);if(/^[\s]*[=+@-]/.test(s))s="'"+s;
+  let s=v==null?'':String(v);if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;
   return '"'+s.replace(/"/g,'""')+'"';
 }
 export function kvCsv(rows:Record<string,unknown>[]):string {
