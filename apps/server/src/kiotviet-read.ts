@@ -144,8 +144,20 @@ export function kvCsv(rows:Record<string,unknown>[]):string {
   return '\uFEFF'+[columns.map(kvCsvCell).join(','),...flat.map(r=>columns.map(c=>kvCsvCell(r[c])).join(','))].join('\r\n');
 }
 export function kvExportColumns(kind:KvKind,financial:boolean):string[] {
-  const base=[...fields,...(financial?moneyFields:[])];
-  if(kind==='products'||kind==='inventory')return [...base,'inventory_number',...base.map(k=>'inventory_'+k)];
-  if(detailFields[kind])return [...base,'line_number',...base.map(k=>'line_'+k)];
-  return base;
+  const dates=['createdDate','modifiedDate'];
+  const base:Record<KvKind,string[]>={
+    branches:['id','branchName',...dates],
+    suppliers:['id','code','name','branchId','isActive',...dates],
+    products:['id','code','name','fullName','unit','masterUnitId','conversionValue','categoryId','categoryName','isActive','allowsSale',...dates],
+    inventory:['id','code','name','fullName','unit','masterUnitId','conversionValue','isActive',...dates],
+    purchase_orders:['id','code','branchId','branchName','supplierId','supplierCode','supplierName','purchaseDate','status','statusValue',...dates],
+    transfers:['id','code','fromBranchId','fromBranchName','toBranchId','toBranchName','dispatchedDate','receivedDate','status',...dates],
+    returns:['id','code','branchId','branchName','invoiceId','customerId','customerCode','customerName','returnDate','status','statusValue',...dates],
+    invoices:['id','code','branchId','branchName','customerId','customerCode','customerName','orderId','orderCode','purchaseDate','status','statusValue',...dates],
+  };
+  const money:Partial<Record<KvKind,string[]>>={suppliers:['debt','totalInvoiced','totalInvoicedWithoutReturn'],products:['basePrice','price','priceAfterTax'],purchase_orders:['total','totalPayment','discount','discountRatio'],returns:['returnTotal','totalPayment'],invoices:['total','totalPayment','totalTax','discount','discountAfterTax']};
+  const columns=[...base[kind],...(financial?money[kind]??[]:[])];
+  if(kind==='products'||kind==='inventory')return [...columns,'inventory_number',...['branchId','branchName','onHand','onhand','reserved',...(financial?['cost']:[])].map(k=>'inventory_'+k)];
+  if(detailFields[kind])return [...columns,...(financial?['description']:[]),'line_number',...['id','productId','productCode','productName','unit','quantity',...(kind==='transfers'?['sendQuantity','recieveQuantity','recivedQuantity','receivedQuantity','transferredQuantity']:[]),...(financial?['price','cost','discount','subTotal','taxAmount','sendPrice','receivePrice','totalTransfer','totalReceive']:[])].map(k=>'line_'+k)];
+  return columns;
 }
