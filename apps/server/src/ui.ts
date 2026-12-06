@@ -1415,8 +1415,126 @@ export const INDEX_HTML = `<!doctype html>
     };
   };
 
+  function renderKiotvietRead(m) {
+    var c = card(m);
+    c.innerHTML = '<h3 style="margin-top:0">Dữ liệu quản trị · chỉ đọc</h3>' +
+      '<p>ChatGPT và Dot dùng kết nối riêng dưới đây. Đăng nhập bằng tài khoản PenAI; kết nối này chỉ đọc KiotViet.</p>' +
+      '<input id="kvrUrl" readonly style="width:100%" aria-label="Địa chỉ MCP KiotViet">' +
+      '<p class="muted">Trong ChatGPT: Plugins → + → Add custom MCP server → nhập địa chỉ → chọn OAuth → đăng nhập PenAI và cấp quyền đọc. Với Dot Tiểu Bảo, kiểm tra plugin này trong phần Tiện ích của Dot. Nếu chưa dùng được, xuất Google Sheets ở dưới.</p>' +
+      '<p class="muted">Tồn kho là hiện tại. Trả hàng chỉ gồm khách trả hàng; trả nhà cung cấp và tồn lịch sử chưa được hỗ trợ.</p>' +
+      '<label>Dữ liệu</label><select id="kvrKind" style="width:100%"><option value="purchase_orders">Phiếu nhập hàng</option><option value="products">Sản phẩm</option><option value="inventory">Tồn kho hiện tại</option><option value="suppliers">Nhà cung cấp</option><option value="branches">Chi nhánh</option><option value="transfers">Chuyển hàng</option><option value="returns">Khách trả hàng</option><option value="invoices">Hóa đơn bán hàng</option></select>' +
+      '<div class="row"><div><label>Từ ngày giao dịch</label><input id="kvrFrom" type="date"></div><div><label>Đến hết ngày</label><input id="kvrTo" type="date"></div></div>' +
+      '<label>Chi nhánh</label><select id="kvrBranch" style="width:100%"><option value="">Mọi chi nhánh được phép</option></select>' +
+      '<label>Nhà cung cấp (phiếu nhập)</label><select id="kvrSupplier" style="width:100%"><option value="">Mọi nhà cung cấp</option></select>' +
+      '<label>Tìm mã hoặc nội dung</label><input id="kvrSearch" style="width:100%">' +
+      '<div class="row" style="margin-top:12px"><button id="kvrStart">Đọc dữ liệu</button><button id="kvrRefresh" class="sm">Làm mới tiến độ</button></div>' +
+      '<p id="kvrMsg" class="muted"></p><div id="kvrJobs"></div>';
+    var branches = [], suppliers = [], currentConfig = null;
+    function msg(s) { $("#kvrMsg", c).textContent = s; }
+    function choices(host, rows, label) {
+      var selected = host.value;
+      host.innerHTML = '<option value="">' + esc(label) + '</option>';
+      rows.forEach(function (r) { var o = document.createElement("option"); o.value = r.id; o.textContent = (r.code ? r.code + " · " : "") + (r.branchName || r.name || r.id); host.appendChild(o); });
+      host.value = selected;
+    }
+    function loadLookup(kind, cb) {
+      api("/v1/kiotviet/read/jobs", { method: "POST", body: { kind: kind } }).then(function (job) {
+        var attempts = 0;
+        function poll() {
+          if (!document.body.contains(c) || attempts++ > 90) return;
+          api("/v1/kiotviet/read/jobs/" + job.job_id).then(function (j) {
+            if (j.status === "failed") { msg("Không tải được danh mục: " + j.error_code); return; }
+            if (!j.complete) { setTimeout(poll, 2000); return; }
+            var all = [];
+            function next(after) {
+              api("/v1/kiotviet/read/jobs/" + job.job_id + "/rows?after_id=" + after).then(function (p) {
+                all = all.concat(p.rows); if (p.has_more) next(p.next_after_id); else cb(all);
+              }).catch(function (e) { msg(e.message); });
+            }
+            next(0);
+          }).catch(function (e) { msg(e.message); });
+        }
+        poll();
+      }).catch(function (e) { msg(e.message); });
+    }
+    function load() {
+      api("/v1/kiotviet/read/config").then(function (j) {
+        currentConfig = j; $("#kvrUrl", c).value = j.endpoint;
+        var host = $("#kvrJobs", c); host.textContent = "";
+        j.jobs.forEach(function (job) {
+          var line = document.createElement("div"); line.style.cssText = "padding:10px 0;border-top:1px solid var(--border)";
+          var label = document.createElement("div");
+          label.textContent = (job.query.kind || "") + " · " + new Date(job.created_at).toLocaleString("vi-VN") + " · " + job.status +
+            " · lượt " + job.pass + ": " + job.offset_count + "/" + (job.source_total == null ? "?" : job.source_total) + " · " + job.matched_count + " bản ghi khớp" + (job.error_code ? " · " + job.error_code : "");
+          line.appendChild(label);
+          if (job.status === "complete") {
+            var a = document.createElement("a"); a.href = "/v1/kiotviet/read/jobs/" + job.id + "/csv"; a.textContent = "Tải CSV để nhập Google Sheets"; a.style.marginRight = "12px"; line.appendChild(a);
+            if (j.sheets_configured) {
+              var b = document.createElement("button"); b.className = "sm"; b.textContent = "Xuất Google Sheets";
+              b.onclick = function () { b.disabled = true; msg("Đang xuất sang Google Sheets; tab chưa xong sẽ có nhãn INCOMPLETE.");
+                api("/v1/kiotviet/read/jobs/" + job.id + "/sheets", { method: "POST", body: {} }).then(function (r) { msg("Đã xuất " + r.rows + " dòng."); var link = document.createElement("a"); link.href = r.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = "Mở Google Sheets"; line.appendChild(link); }).catch(function (e) { msg(e.message); }).finally(function () { b.disabled = false; });
+              }; line.appendChild(b);
+            }
+          }
+          host.appendChild(line);
+        });
+        $("#kvrSheetState", sheetCard).textContent = j.sheets_configured ? "Đã có cấu hình xuất Sheets. Chỉ xuất khi bấm nút trên truy vấn hoàn tất." : "Chưa cấu hình xuất trực tiếp. Có thể tải CSV rồi nhập vào Google Sheets.";
+        var audit = $("#kvrAudit", rights); audit.textContent = "";
+        j.audit.slice(0, 15).forEach(function (r) { var d = document.createElement("div"); d.textContent = new Date(r.created_at).toLocaleString("vi-VN") + " · " + r.user_id + " · " + r.tool + " · " + r.status + " · " + r.row_count + " bản ghi"; audit.appendChild(d); });
+        renderPermission();
+      }).catch(function (e) { msg(e.message); });
+    }
+    $("#kvrStart", c).onclick = function () {
+      var kind = $("#kvrKind", c).value, q = { kind: kind };
+      if (["purchase_orders", "transfers", "returns", "invoices"].indexOf(kind) >= 0) {
+        if ($("#kvrFrom", c).value) q.from = $("#kvrFrom", c).value;
+        if ($("#kvrTo", c).value) q.to = $("#kvrTo", c).value;
+      }
+      if ($("#kvrBranch", c).value) q.branch_ids = [Number($("#kvrBranch", c).value)];
+      if (kind === "purchase_orders" && $("#kvrSupplier", c).value) q.supplier_ids = [Number($("#kvrSupplier", c).value)];
+      if ($("#kvrSearch", c).value.trim()) q.search = $("#kvrSearch", c).value.trim();
+      $("#kvrStart", c).disabled = true;
+      api("/v1/kiotviet/read/jobs", { method: "POST", body: q }).then(function () { msg("Đã tạo truy vấn. Chờ đủ hai lượt đối soát; dùng Làm mới tiến độ để xem."); load(); }).catch(function (e) { msg(e.message); }).finally(function () { $("#kvrStart", c).disabled = false; });
+    };
+    $("#kvrRefresh", c).onclick = load;
+    var rights = card(m);
+    rights.innerHTML = '<h3>Quyền đọc dữ liệu</h3><p class="muted">Quản trị đọc mọi chi nhánh và dữ liệu giá. Người khác chỉ đọc khi được cấp dưới đây. Bỏ hết chi nhánh để thu hồi quyền.</p>' +
+      '<label>Người dùng</label><select id="kvrUser" style="width:100%"></select><div id="kvrBranches" style="margin-top:8px"></div>' +
+      '<label><input id="kvrFinancial" type="checkbox"> Cho xem giá, giá vốn và số tiền</label><button id="kvrGrant">Lưu quyền</button>' +
+      '<details style="margin-top:12px"><summary>Nhật ký truy xuất gần đây</summary><div id="kvrAudit" class="muted"></div></details>';
+    function renderPermission() {
+      var id = $("#kvrUser", rights).value;
+      var p = currentConfig && currentConfig.permissions.find(function (x) { return x.user_id === id; });
+      $("#kvrFinancial", rights).checked = !!(p && p.financial);
+      var host = $("#kvrBranches", rights); host.textContent = "";
+      branches.forEach(function (r) { var l = document.createElement("label"), input = document.createElement("input"); input.type = "checkbox"; input.value = r.id; input.checked = !!(p && p.branch_ids.some(function (b) { return Number(b) === r.id; })); l.appendChild(input); l.appendChild(document.createTextNode(" " + r.branchName)); host.appendChild(l); });
+    }
+    $("#kvrUser", rights).onchange = renderPermission;
+    $("#kvrGrant", rights).onclick = function () {
+      var id = $("#kvrUser", rights).value; if (!id) return;
+      var ids = Array.from($("#kvrBranches", rights).querySelectorAll("input:checked")).map(function (i) { return Number(i.value); });
+      api("/v1/kiotviet/read/permissions/" + id, { method: "PUT", body: { branch_ids: ids, financial: $("#kvrFinancial", rights).checked } }).then(function () { msg("Đã lưu quyền. Người dùng cần kết nối OAuth bằng tài khoản của mình."); load(); }).catch(function (e) { msg(e.message); });
+    };
+    api("/v1/users").then(function (j) { var host = $("#kvrUser", rights); j.users.forEach(function (u) { var o = document.createElement("option"); o.value = u.id; o.textContent = u.name + " · " + u.email; host.appendChild(o); }); renderPermission(); }).catch(function (e) { msg(e.message); });
+    var sheetCard = card(m);
+    sheetCard.innerHTML = '<h3>Xuất Google Sheets</h3><p id="kvrSheetState" class="muted"></p>' +
+      '<p class="muted">Để xuất trực tiếp: bật Google Sheets API trong dự án Google Cloud, tạo service account và chia sẻ đúng bảng tính cho email của tài khoản đó với quyền chỉnh sửa. Thông tin khóa được lưu mã hóa; không gửi khóa vào chat.</p>' +
+      '<label>ID bảng tính đích (đoạn sau /d/ trong địa chỉ Sheets)</label><input id="kvrSheetId" style="width:100%">' +
+      '<label>Tệp JSON của service account</label><input id="kvrSheetKey" type="file" accept="application/json,.json"><button id="kvrSheetSave" style="margin-top:10px">Lưu cấu hình Sheets</button>';
+    $("#kvrSheetSave", sheetCard).onclick = async function () {
+      try { var f = $("#kvrSheetKey", sheetCard).files[0]; if (!f || f.size > 30000) { msg("Chọn tệp JSON hợp lệ dưới 30 KB."); return; }
+        var key = JSON.parse(await f.text()); await api("/v1/kiotviet/read/sheets", { method: "PUT", body: { spreadsheet_id: $("#kvrSheetId", sheetCard).value.trim(), service_account: key } });
+        $("#kvrSheetKey", sheetCard).value = ""; msg("Đã lưu mã hóa. Chọn Xuất Google Sheets trên truy vấn đã hoàn tất để thử kết nối."); load();
+      } catch (e) { msg(e.message); }
+    };
+    load();
+    loadLookup("branches", function (rows) { branches = rows; choices($("#kvrBranch", c), rows, "Mọi chi nhánh được phép"); renderPermission(); });
+    loadLookup("suppliers", function (rows) { suppliers = rows; choices($("#kvrSupplier", c), rows, "Mọi nhà cung cấp"); });
+  }
+
   PAGES.kiotviet = function () {
     var m = page("KiotViet", "Lưu kết nối Bán buôn/Bán lẻ cho gian hàng Orchids World");
+    renderKiotvietRead(m);
     var c = card(m);
     c.innerHTML = '<div id="kvStatus" class="muted">Đang kiểm tra kết nối đã lưu...</div>' +
       '<p class="muted">Client ID và Mã bảo mật được lưu mã hóa. Khi khách chốt chậu lan qua Hot 1/4/6, PenAI tạo phiếu đặt hàng nháp với mã SP00016; mỗi cành là một cây. Nhân viên kiểm tra giá, thông tin nhận và hoàn tất đơn. PenAI không tự lập hóa đơn hay thu tiền.</p>' +

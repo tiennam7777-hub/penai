@@ -310,6 +310,7 @@ import { addOrchidWorkPlanCounts, buildOrchidStemReport, combineOrchidStemReport
 import { buildDeliveryReport } from "./orchid-delivery-report.js";
 import { buildOrchidQualityReport, orchidQualityWorkbook, saveOrchidQualityWorkbook } from "./orchid-quality-report.js";
 import { isMcpPublicPath, registerMcpServerRoutes } from "./mcp-server.js";
+import { registerKiotvietReadRoutes } from './kiotviet-read-routes.js';
 import { registerBrowserRoutes } from "./browser-runtime.js";
 
 declare module "fastify" {
@@ -785,6 +786,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // Inbox Zalo cá nhân (trực chat nhiều người) + PenAI MCP server (Claude/ChatGPT gọi vào)
   registerInboxRoutes(app, { db, dataDir: deps.config.dataDir });
   registerMcpServerRoutes(app, { db, dataDir: deps.config.dataDir, config: deps.config });
+  registerKiotvietReadRoutes(app,db);
 
   // Trình duyệt của agent: hồ sơ cookie, thử truy cập, phiên đang mở (ws_admin)
   registerBrowserRoutes(app, { db });

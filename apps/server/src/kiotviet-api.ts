@@ -15,7 +15,7 @@ async function kiotVietErrorDetail(response: Response): Promise<string> {
 }
 
 /** Verify KiotViet Retail API credentials without logging or returning either secret. */
-async function accessToken(clientId: string, clientSecret: string, signal: AbortSignal): Promise<string> {
+export async function accessToken(clientId: string, clientSecret: string, signal: AbortSignal): Promise<string> {
   const response = await fetch("https://id.kiotviet.vn/connect/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

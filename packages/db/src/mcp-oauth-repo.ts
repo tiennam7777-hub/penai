@@ -14,6 +14,7 @@ export interface McpOauthGrant {
   userId: string;
   workspaceId: string;
   scopes: string[];
+  resourcePath: string;
   passwordVersion: string;
   createdAt: string;
   lastUsedAt: string | null;
@@ -32,6 +33,7 @@ function mapGrant(r: Raw): McpOauthGrant {
     userId: String(r.user_id),
     workspaceId: String(r.workspace_id),
     scopes: (r.scopes as string[]) ?? [],
+    resourcePath: String(r.resource_path ?? '/mcp'),
     passwordVersion: String(r.password_version),
     createdAt: iso(r.created_at) ?? "",
     lastUsedAt: iso(r.last_used_at),
@@ -98,6 +100,7 @@ export async function approveMcpOauthPending(
     codeHash: string;
     challenge: string;
     redirectUri: string;
+    resourcePath?: string;
   },
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -105,10 +108,10 @@ export async function approveMcpOauthPending(
       sql`DELETE FROM mcp_oauth_pending WHERE id = ${input.pendingId} AND expires_at > now() RETURNING id`,
     );
     if (!del.rows.length) return false;
-    const g = await tx.execute(sql`INSERT INTO mcp_oauth_grants (client_id, user_id, workspace_id, scopes, password_version)
+    const g = await tx.execute(sql`INSERT INTO mcp_oauth_grants (client_id, user_id, workspace_id, scopes, password_version, resource_path)
       VALUES (${input.clientId}, ${input.userId}, ${input.workspaceId},
         ${sql.raw(`ARRAY[${input.scopes.map((s) => `'${s.replace(/'/g, "")}'`).join(",")}]::text[]`)},
-        ${input.passwordVersion}) RETURNING id`);
+        ${input.passwordVersion}, ${input.resourcePath ?? '/mcp'}) RETURNING id`);
     const grantId = String((g.rows[0] as Raw).id);
     await tx.execute(sql`INSERT INTO mcp_oauth_codes (hash, grant_id, challenge, redirect_uri, expires_at)
       VALUES (${input.codeHash}, ${grantId}, ${input.challenge}, ${input.redirectUri}, now() + interval '5 minutes')`);

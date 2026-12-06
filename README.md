@@ -90,6 +90,7 @@ Các lệnh vận hành khác (`penai status`, `penai backup`, `penai rollback`,
 | [docs/ho-so-contact.md](docs/ho-so-contact.md) | Hồ sơ contact, nhãn, chỉ dẫn cho AI theo từng người |
 | [docs/huong-dan-teams-bot.md](docs/huong-dan-teams-bot.md) | Nối Microsoft Teams |
 | [docs/zalo-personal.md](docs/zalo-personal.md) | Zalo cá nhân: kết nối QR, chế độ an toàn, Inbox trực chat, cảm xúc, Contacts + xuất Excel, kết nối Claude/ChatGPT qua MCP |
+| [docs/kiotviet-read-mcp.md](docs/kiotviet-read-mcp.md) | MCP KiotViet chỉ đọc cho ChatGPT/Dot, phân quyền chi nhánh, truy vấn đầy đủ và xuất Google Sheets |
 | [docs/api-public.md](docs/api-public.md) · [docs/api-reference.md](docs/api-reference.md) | API tương thích OpenAI |
 | [docs/kien-truc.md](docs/kien-truc.md) | Kiến trúc: thành phần, mã nguồn, luồng xử lý, dữ liệu, bản cài trên máy chủ |
 | [docs/phat-trien.md](docs/phat-trien.md) | Sửa mã nguồn, chạy test |

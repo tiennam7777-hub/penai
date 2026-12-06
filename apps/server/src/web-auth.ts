@@ -192,6 +192,9 @@ const MEMBER_ALLOW: Array<{ methods: string[]; path: RegExp }> = [
   { methods: ["POST"], path: /^\/v1\/(?:zalo-)?inbox\/[0-9a-f-]{36}\/threads\/[0-9A-Za-z@.%-]{1,80}\/messages\/\d{1,19}\/react$/ },
   // Kết nối AI bên ngoài (MCP) của chính mình
   { methods: ["GET"], path: /^\/v1\/mcp-server$/ },
+  // KiotViet routes enforce their own explicit read permission and job ownership.
+  { methods: ['GET','POST'], path: /^\/v1\/kiotviet\/read\/jobs$/ },
+  { methods: ['GET'], path: /^\/v1\/kiotviet\/read\/jobs\/[0-9a-f-]{36}(?:\/(?:rows|csv))?$/ },
   { methods: ["DELETE"], path: /^\/v1\/mcp-server\/connections\/[0-9a-f-]{36}$/ },
 ];
 
