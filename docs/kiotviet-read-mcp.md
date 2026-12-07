@@ -11,7 +11,15 @@ MCP Zalo `/mcp` và các luồng tạo/cập nhật đơn đang có tiếp tục
 3. Trong ChatGPT web: **Plugins → + → Add custom MCP server**, đặt tên **Orchids World KiotViet**, nhập endpoint và chọn OAuth. Nếu tài khoản dùng giao diện Apps cũ: **Settings → Apps → Create**. Tùy gói và chính sách workspace, quyền tạo kết nối có thể do quản trị quản lý.
 4. Đăng nhập bằng tài khoản PenAI của chính người dùng và cấp `kiotviet:read`. Trang cấp quyền chỉ nêu quyền đọc KiotViet. Không cấp quyền gửi Zalo cho kết nối này.
 5. Quét công cụ, chọn plugin trong một cuộc chat mới và hỏi: “Liệt kê chi nhánh Orchids World”, hoặc “Đọc đầy đủ phiếu nhập từ 01/11/2026 đến hết 30/11/2026 của chi nhánh 42 Điện Biên Phủ, theo từng nhà cung cấp; ghi rõ đã hoàn tất đối soát chưa.”
-6. Trong hồ sơ Dot Tiểu Bảo → **Tùy chỉnh → Tiện ích/Plugins**, kiểm tra có plugin này hay không. Nếu có, bật và thử cùng một câu hỏi. Đối chiếu job ID, bộ lọc, số chứng từ và số lượng dòng hàng với kết quả ChatGPT. Không suy rằng Dot dùng được chỉ vì ChatGPT đã kết nối được.
+6. Mở **Tiểu Bảo** và hỏi rõ: “Dùng plugin Orchids World KiotViet đọc trực tiếp danh sách chi nhánh, chờ complete=true, đọc hết các trang và báo job_id.” Sau khi chủ tài khoản cài và cấp quyền plugin, phiên Tiểu Bảo thực tế đã gọi được công cụ mà không cần thêm cấu hình riêng. Với tài khoản khác, vẫn phải thử và đối chiếu job ID trong nhật ký PenAI; không suy rằng mọi phiên Dot đều có cùng quyền.
+
+Đã kiểm thử trên tài khoản đang kết nối ngày **07/12/2026, múi giờ Việt Nam**:
+
+- ChatGPT web đọc đủ 3 chi nhánh, `complete=true`, `has_more=false`; job `a71a9628-0772-48e1-b478-60ca45dce0de`.
+- Dot Tiểu Bảo tự gọi query, xem trạng thái rồi đọc đủ 3 chi nhánh; job `12f547d3-a3ed-4930-baf8-cf48f223635d`. Nhật ký máy chủ xác nhận cả ba bước thành công.
+- Plugin kết nối trong phiên làm việc đọc đủ 185 sản phẩm qua hai trang 100 + 85 dòng, 185 ID khác nhau, `has_more=false`; job `32cf7f7c-b559-44ca-ab1e-028d5dfcd539`.
+
+Đây là kết quả tại thời điểm kiểm thử, không phải số lượng cố định của gian hàng. Khi dùng hằng ngày, hỏi một kỳ và chi nhánh cụ thể, ví dụ: “Dùng Orchids World KiotViet đọc đầy đủ phiếu nhập ngày 02/11/2026 tại 42 Điện Biên Phủ, liệt kê mã phiếu, nhà cung cấp, sản phẩm và số lượng. Chờ đối soát hoàn tất, đọc hết trang và ghi rõ job_id.”
 
 Thu hồi tại **Kết nối AI bên ngoài** trong PenAI; kết nối KiotViet có scope riêng. Thu hồi grant, khóa tài khoản hoặc đổi mật khẩu làm token mất hiệu lực. Job gắn với grant đã thu hồi sẽ dừng ở checkpoint tiếp theo.
 
