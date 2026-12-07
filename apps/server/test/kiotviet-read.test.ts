@@ -1,5 +1,5 @@
 import { describe,it,expect,vi,afterEach } from 'vitest';
-import { KvQuery,applyKvPolicy,kvNormalize,kvPagePath,kvParsePage,kvCsv,kvCsvCell,kvGet,kvExportColumns,kvFlatten } from '../src/kiotviet-read.js';
+import { KvQuery,applyKvPolicy,kvNormalize,kvPagePath,kvParsePage,kvCsv,kvCsvCell,kvGet,kvExportColumns,kvFlatten,kvHash } from '../src/kiotviet-read.js';
 import { encryptSecret } from '@penai/shared';
 import { mcpResourceRequest, mcpTokenResourceMatches } from '../src/mcp-server.js';
 const admin={branches:null,financial:true};const restricted={branches:[1],financial:false};
@@ -53,6 +53,16 @@ describe('KiotViet read authorization and real API filter conventions',()=>{
   it('rejects incomplete or malformed pages instead of treating them as zero records',()=>{
     for(const p of [{data:[]},{total:3},{total:2,data:[{id:'1'}]},{total:-1,data:[]}])expect(()=>kvParsePage(p)).toThrow('KIOT_SCHEMA');
     expect(kvParsePage({total:0,data:[]})).toEqual({total:0,rows:[]});
+  });
+  it('ignores API line/inventory ordering without ignoring changed quantities or duplicate lines',()=>{
+    const lineA={productId:1,quantity:2,price:100},lineB={productId:2,quantity:3,price:200};
+    const raw={id:1,branchId:1,invoiceDetails:[lineA,lineB,lineA]};
+    const a=kvNormalize(raw,{kind:'invoices'},admin),b=kvNormalize({...raw,invoiceDetails:[lineB,lineA,lineA]},{kind:'invoices'},admin);
+    expect(kvHash(a)).toBe(kvHash(b));expect(a?.lines).toHaveLength(3);
+    expect(kvHash(a)).not.toBe(kvHash(kvNormalize({...raw,invoiceDetails:[{...lineA,quantity:4},lineB,lineA]},{kind:'invoices'},admin)));
+    const inventory={id:1,inventories:[{branchId:1,onHand:2},{branchId:2,onHand:3}]};
+    expect(kvHash(kvNormalize(inventory,{kind:'inventory'},admin))).toBe(kvHash(kvNormalize({...inventory,inventories:[...inventory.inventories].reverse()},{kind:'inventory'},admin)));
+    expect(kvHash({a:1,b:{x:2,y:3}})).toBe(kvHash({b:{y:3,x:2},a:1}));
   });
   it('flattens line quantities without losing document IDs and escapes CSV formula injection',()=>{
     const row={id:1,code:'PN1',description:'  =IMPORTXML("evil")',lines:[{productId:2,quantity:3},{productId:4,quantity:5}]};

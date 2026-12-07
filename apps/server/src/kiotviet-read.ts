@@ -26,7 +26,13 @@ export type KvQuery = z.infer<typeof KvQuery>;
 export type KvPolicy = { branches:number[]|null; financial:boolean };
 export type KvConnection = {retailer:string;clientIdEncrypted:string;clientSecretEncrypted:string;updatedAt:Date};
 export class KvReadError extends Error { constructor(public code:string) {super(code);} }
-export const kvHash = (value:unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+function canonical(value:unknown):unknown {
+  if(Array.isArray(value))return value.map(canonical);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b,'en')).map(([k,v])=>[k,canonical(v)]));
+  return value;
+}
+export const kvHash = (value:unknown) => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
+const stableRows=(a:Record<string,unknown>,b:Record<string,unknown>)=>JSON.stringify(canonical(a)).localeCompare(JSON.stringify(canonical(b)),'en');
 export const kvPolicyHash = (p:KvPolicy) => kvHash({branches:p.branches?[...p.branches].sort((a,b)=>a-b):null,financial:p.financial});
 export const kvConnectionHash = (c:KvConnection) => kvHash([c.retailer,c.clientIdEncrypted,c.clientSecretEncrypted]);
 export function applyKvPolicy(query:KvQuery,policy:KvPolicy):KvQuery {
@@ -115,10 +121,10 @@ export function kvNormalize(raw:Record<string,unknown>,q:KvQuery,policy:KvPolicy
   if(!policy.financial){delete out.description;delete out.noteBySource;delete out.noteByDestination;}
   if(q.kind==='products'||q.kind==='inventory'){
     if(!Array.isArray(raw.inventories))throw new KvReadError('INVENTORY_MISSING');
-    out.inventories=(raw.inventories as Record<string,unknown>[]).filter(i=>!branches||branches.includes(Number(i.branchId))).map(i=>pick(i,policy.financial));
+    out.inventories=(raw.inventories as Record<string,unknown>[]).filter(i=>!branches||branches.includes(Number(i.branchId))).map(i=>pick(i,policy.financial)).sort(stableRows);
     if(branches&&!(out.inventories as unknown[]).length)return null;
   }
-  const dk=detailFields[q.kind];if(dk){const lines=raw[dk]??(q.kind==='transfers'?raw.details:undefined);if(!Array.isArray(lines))throw new KvReadError('DETAIL_LINES_MISSING');out.lines=lines.map(line=>pick(line as Record<string,unknown>,policy.financial));}
+  const dk=detailFields[q.kind];if(dk){const lines=raw[dk]??(q.kind==='transfers'?raw.details:undefined);if(!Array.isArray(lines))throw new KvReadError('DETAIL_LINES_MISSING');out.lines=lines.map(line=>pick(line as Record<string,unknown>,policy.financial)).sort(stableRows);}
   if(q.search){const needle=q.search.normalize('NFC').toLocaleLowerCase('vi-VN');if(!JSON.stringify(out).normalize('NFC').toLocaleLowerCase('vi-VN').includes(needle))return null;}
   return out;
 }
