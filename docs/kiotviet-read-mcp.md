@@ -49,7 +49,7 @@ Ví dụ tham số:
 
 `from`/`to` bao gồm hai ngày, múi giờ `Asia/Ho_Chi_Minh`. Bộ lọc thời gian dùng ngày nhập/bán/trả/chuyển tương ứng, không dùng ngày tạo bản ghi. Bộ lọc trạng thái `statuses` chỉ áp dụng với chứng từ. Khi không truyền trạng thái, giữ tập dữ liệu API trả về; không tự loại chứng từ hủy và không tự coi mọi trạng thái là doanh thu hợp lệ.
 
-Nhà cung cấp chỉ lọc danh mục NCC/phiếu nhập. API dùng **`supplierIds`**, không dùng `supplierId` vì tên tham số thứ hai có thể bị bỏ qua mà vẫn HTTP 200. Các bộ lọc chưa được kiểm chứng phía KiotViet được xử lý bằng việc quét đủ nguồn rồi lọc tại PenAI.
+Nhà cung cấp chỉ lọc danh mục NCC/phiếu nhập. API dùng **`supplierIds`**, không dùng `supplierId` vì tên tham số thứ hai có thể bị bỏ qua mà vẫn HTTP 200. Bộ lọc nhiều chi nhánh/NCC và các bộ lọc chưa được kiểm chứng phía KiotViet được xử lý bằng việc quét đủ nguồn rồi lọc tại PenAI, tránh phụ thuộc cách API hiểu tham số mảng.
 
 Tồn kho là ảnh hiện tại theo chi nhánh (`onHand`/`reserved`); không phải số tồn của một ngày quá khứ. Không tự suy số cành từ tên mã sản phẩm; dùng đơn vị và quy đổi khi nguồn có cung cấp. Phiếu chuyển được phép xem khi ít nhất một đầu gửi/nhận thuộc chi nhánh được cấp. Mỗi dòng chuyển là cùng một giao dịch ở hai đầu, không cộng đôi khi tổng hợp.
 

@@ -41,11 +41,11 @@ export function kvPagePath(q:KvQuery,offset:number):string {
   if(q.kind==='products'||q.kind==='inventory')p.set('includeInventory','true');
   // These filters were verified against the live Retail API. Others are applied after a full scan.
   if(q.kind==='purchase_orders'||q.kind==='invoices') {
-    if(q.branch_ids)p.set('branchIds',q.branch_ids.join(','));
+    if(q.branch_ids?.length===1)p.set('branchIds',String(q.branch_ids[0]));
     if(q.from)p.set('fromPurchaseDate',q.from+'T00:00:00');
     if(q.to)p.set('toPurchaseDate',q.to+'T23:59:59.999');
   }
-  if(q.kind==='purchase_orders'&&q.supplier_ids)p.set('supplierIds',q.supplier_ids.join(','));
+  if(q.kind==='purchase_orders'&&q.supplier_ids?.length===1)p.set('supplierIds',String(q.supplier_ids[0]));
   return '/'+paths[q.kind]+'?'+p;
 }
 const queues=new Map<string,Promise<unknown>>();

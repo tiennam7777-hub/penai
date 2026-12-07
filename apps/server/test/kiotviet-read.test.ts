@@ -26,6 +26,8 @@ describe('KiotViet read authorization and real API filter conventions',()=>{
     const p=new URL(kvPagePath({kind:'purchase_orders',supplier_ids:[7],branch_ids:[1],from:'2026-11-01',to:'2026-11-30'},100),'https://x');
     expect(p.searchParams.get('supplierIds')).toBe('7');expect(p.searchParams.has('supplierId')).toBe(false);expect(p.searchParams.get('currentItem')).toBe('100');
     expect(p.searchParams.get('toPurchaseDate')).toBe('2026-11-30T23:59:59.999');
+    const multi=new URL(kvPagePath({kind:'purchase_orders',branch_ids:[1,2],supplier_ids:[7,8]},0),'https://x');
+    expect(multi.searchParams.has('branchIds')).toBe(false);expect(multi.searchParams.has('supplierIds')).toBe(false);
   });
   it('filters ignored upstream branch/supplier/time filters and converts timestamp days to Vietnam time',()=>{
     const q=applyKvPolicy({kind:'purchase_orders',supplier_ids:[7],from:'2026-11-02',to:'2026-11-02'},restricted);
