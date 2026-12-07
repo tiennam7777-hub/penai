@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AdmZip from "adm-zip";
 import { describe, expect, it } from "vitest";
-import { isMcpPublicPath, parseScopes, pkceMatches, validRedirectUri } from "../src/mcp-server.js";
+import { isMcpPublicPath, parseScopes, pkceMatches, validRedirectUri, mcpResourceRequest, mcpTokenResourceMatches } from "../src/mcp-server.js";
 import { isPlatformRejected, loadImageInput, prepareOutboundDocument, prepareOutboundImages, readInboxConfig, sniffImage, SendBody, NewMessageBody } from "../src/inbox.js";
 
 const PNG_1x1 = Buffer.from(
@@ -13,6 +13,16 @@ const PNG_1x1 = Buffer.from(
 );
 
 describe("MCP server — OAuth helpers", () => {
+  it('keeps report OAuth scope exclusive and separates audiences',()=>{
+    const o='https://test';
+    expect(mcpResourceRequest(o,o+'/mcp/orchid-reports',undefined)).toEqual({path:'/mcp/orchid-reports',scopes:['orchid-reports:read']});
+    expect(mcpResourceRequest(o,undefined,'orchid-reports:read zalo:send')).toBeNull();
+    expect(mcpResourceRequest(o,o+'/mcp','orchid-reports:read')).toBeNull();
+    expect(mcpResourceRequest(o,o+'/mcp/kiotviet','orchid-reports:read')).toBeNull();
+    expect(mcpResourceRequest(o,undefined,undefined)?.scopes).not.toContain('orchid-reports:read');
+    expect(mcpTokenResourceMatches(o,'/mcp',o+'/mcp/orchid-reports')).toBe(false);
+    expect(isMcpPublicPath('/mcp/orchid-reports')).toBe(true);
+  });
   it("PKCE S256", () => {
     const verifier = "a".repeat(43) + "-._~";
     const challenge = createHash("sha256").update(verifier).digest("base64url");
