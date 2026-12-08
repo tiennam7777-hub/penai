@@ -13,11 +13,11 @@ export const REPORT_SCOPE='orchid-reports:read';
 export const DLOG_REPORT_RESOURCE='/mcp/dlog-reports';
 export const DLOG_REPORT_SCOPE='dlog-reports:read';
 export const REPORT_ENDPOINTS=[
-  {collection:'orchids',resource:REPORT_RESOURCE,scope:REPORT_SCOPE,name:'Orchids World Báo Cáo',prefix:'orchid_report',groups:['work','five_minute','attendance','transfers','hanoi_work','issues']},
+  {collection:'orchids',resource:REPORT_RESOURCE,scope:REPORT_SCOPE,name:'Orchids World Báo Cáo',prefix:'orchid_report',groups:['work','five_minute','attendance','transfers','hanoi_work','issues','receiving']},
   {collection:'dlog',resource:DLOG_REPORT_RESOURCE,scope:DLOG_REPORT_SCOPE,name:'DLOG Báo Cáo',prefix:'dlog_report',groups:['work','five_minute','damaged_plants','attendance','issues']},
 ] as const;
 export const reportEndpoint=(path:string)=>REPORT_ENDPOINTS.find(e=>e.resource===path);
-export const ReportGroupSchema=z.enum(['work','five_minute','attendance','transfers','hanoi_work','issues','damaged_plants']);
+export const ReportGroupSchema=z.enum(['work','five_minute','attendance','transfers','hanoi_work','issues','damaged_plants','receiving']);
 const cursorSecret=randomBytes(32);
 const error=(code:string)=>Object.assign(new Error(code),{code});
 export const reportErrorCode=(e:unknown)=>e instanceof Error && /^[A-Z_]+$/.test(e.message)?e.message:'REPORT_READ_FAILED';

@@ -3,7 +3,7 @@ import type { WorkspaceContext } from '@penai/shared';
 import type { Db } from './client.js';
 
 export type ReportCollection = 'orchids' | 'dlog';
-export type ReportGroup = 'work' | 'five_minute' | 'attendance' | 'transfers' | 'hanoi_work' | 'issues' | 'damaged_plants';
+export type ReportGroup = 'work' | 'five_minute' | 'attendance' | 'transfers' | 'hanoi_work' | 'issues' | 'damaged_plants' | 'receiving';
 export type ReportSource = {
   collection: ReportCollection; group_key: ReportGroup; channel_id: string | null; thread_id: string | null; expected_name: string;
   allow_media: boolean; valid: boolean; oldest_at: string | null; latest_at: string | null;

@@ -12,6 +12,7 @@ OAuth + PKCE; hai audience và hai quyền độc lập. Token của bộ này k
 | Orchids World | `transfers` | Chuyen Hang Qua Lai Giua Cac CN | Hot 1 · 408707135382373787 |
 | Orchids World | `hanoi_work` | Báo Cáo Công Việc Hà Nội | Hot 1 · 3796829152600549766 |
 | Orchids World | `issues` | Các Vấn Đề Tồn tại phải xử lý | Hot 1 · 5512208674221678408 |
+| Orchids World | `receiving` | Nhan hang - lay hang - lay hoa | Hot 1 · 6168644680348410540 |
 | DLOG | `five_minute` | DLOG - Kế Hoạch 5 Phút | Trợ Lý Sửa Ảnh · 713658318715430142 |
 | DLOG | `damaged_plants` | DLOG - Hủy cây hư | Trợ Lý Sửa Ảnh · 612468670890655078 |
 | DLOG | `work` | DLOG- Báo Cáo Công Việc | Trợ Lý Sửa Ảnh · 1369084952800274406 |
@@ -41,7 +42,9 @@ Mỗi tin trả `message_id` (mã Zalo), `archive_id`, người gửi, thời gi
 
 Theo phạm vi thử hiện tại: chỉ đọc báo cáo gốc, chưa đối chiếu nhân viên trong ca, hạn nộp, đủ/trễ/thiếu; không tự nhắn kết quả cho ai.
 
-Migration `0058` thêm `report_read_sources` và `report_readers`, giữ nguyên các bảng pilot `0057` để hỗ trợ rollback. Chỉ chuyển hai nguồn và quyền Orchids cũ sang bảng mới; DLOG không tự có quyền. Bảng nguồn chỉ nhận 6 khóa Orchids và 5 khóa DLOG. Bảng người đọc cho phép riêng từng người, từng bộ; quyền ảnh mặc định tắt, quản trị cũng cần được cấp. Mỗi lượt đọc kiểm tra lại người dùng, workspace, nguồn đã ghim, tên nhóm, trạng thái thành viên và lưu Inbox. App chỉ có SELECT trên các bảng quyền, không tự mở thêm phạm vi.
+Migration `0058` thêm `report_read_sources` và `report_readers`, giữ nguyên các bảng pilot `0057` để hỗ trợ rollback. Chỉ chuyển hai nguồn và quyền Orchids cũ sang bảng mới; DLOG không tự có quyền. Migration `0059` mở thêm khóa `receiving` riêng Orchids, không tự ghim nguồn/cấp người đọc. Bảng nguồn nhận 7 khóa Orchids và 5 khóa DLOG. Bảng người đọc cho phép riêng từng người, từng bộ; quyền ảnh mặc định tắt, quản trị cũng cần được cấp. Mỗi lượt đọc kiểm tra lại người dùng, workspace, nguồn đã ghim, tên nhóm, trạng thái thành viên và lưu Inbox. App chỉ có SELECT trên các bảng quyền, không tự mở thêm phạm vi.
+
+Theo yêu cầu ngày 09/12/2026, nhóm `Nhan hang - lay hang - lay hoa` được bổ sung vào Orchids qua `packages/db/scripts/connect-report-receiving-20261209.sql` sau xác minh nguồn Hot 1 có 977 tin đến và tin mới nhất lúc 08:55:02 ngày 08/12/2026 +07. Dùng một nguồn Hot 1, không cộng các bản Hot 6/Hot 3. Nhóm này khác `BC Nhập Hàng`; nhóm bị loại trừ đó vẫn không được truy cập. Khi hỏi nhận hàng/lấy hàng/lấy hoa, Tiểu Bảo dùng `orchid_report_messages` với `group=receiving`, đọc hết trang theo ngày giờ Việt Nam; ảnh qua `orchid_report_image` khi được phép. Chỉ kết luận từ nội dung có bằng chứng và giữ trạng thái chưa xác minh khi thiếu tin/ảnh.
 
 Triển khai bằng Git + `penai update --channel main --yes`, sao lưu trước. Sau migration, thử `packages/db/scripts/configure-report-collections-20261208.sql` trong giao dịch ROLLBACK rồi mới COMMIT. Script chỉ cấp người đọc đã chỉ định, ghim 8 nguồn có sẵn, để 3 nguồn chưa xác định ở trạng thái chờ; không bật quyền MCP đọc toàn kênh. Các endpoint không có gửi tin, thả cảm xúc hoặc tham gia nhóm. Cập nhật mô tả/schema của plugin Orchids đang có và tạo plugin DLOG với endpoint/scope riêng; thử trực tiếp trong Tiểu Bảo trước khi khẳng định plugin đã dùng được.
 

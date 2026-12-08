@@ -92,4 +92,16 @@ describe('report repository isolation and real HTTP OAuth',()=>{
     await adminQuery("DELETE FROM report_readers WHERE collection='dlog' AND workspace_id=$1",[fx.wsA]);
     expect((await rpc(dlog.access_token,'tools/list',{},'/mcp/dlog-reports')).statusCode).toBe(403);expect((await rpc(orchids.access_token,'tools/list')).statusCode).toBe(200);
   });
+  it('reads receiving only after an exact pin and restricts its DB catalog to Orchids',async()=>{
+    const token=await connect(),args={group:'receiving',from:'2026-12-08',to:'2026-12-08'};
+    const unpinned=await rpc(token.access_token,'tools/call',{name:'orchid_report_messages',arguments:args});
+    expect(unpinned.json().result.structuredContent.error.code).toBe('GROUP_NOT_ALLOWED');
+    await adminQuery("INSERT INTO inbox_threads(workspace_id,channel_id,thread_id,kind,name,is_contact) VALUES($1,$2,'901','group','Nhan hang - lay hang - lay hoa',true)",[fx.wsA,channel]);
+    await expect(adminQuery("INSERT INTO report_read_sources VALUES($1,'dlog','receiving',$2,'901','Nhan hang - lay hang - lay hoa')",[fx.wsA,channel])).rejects.toThrow();
+    await adminQuery("INSERT INTO report_read_sources VALUES($1,'orchids','receiving',$2,'901','Nhan hang - lay hang - lay hoa')",[fx.wsA,channel]);
+    await adminQuery("INSERT INTO inbox_messages(workspace_id,channel_id,thread_id,msg_id,direction,text,sent_at) VALUES($1,$2,'901','receiving-only','in','Về kho 12t','2026-12-08T01:54:42Z')",[fx.wsA,channel]);
+    const read=await rpc(token.access_token,'tools/call',{name:'orchid_report_messages',arguments:args});
+    expect(read.json().result.structuredContent.messages.map((m:{message_id:string})=>m.message_id)).toEqual(['receiving-only']);
+    expect(read.json().result.structuredContent.archive_complete).toBe(true);
+  });
 });

@@ -90,7 +90,7 @@ const CONSENT_COOKIE = "penai_mcp_consent";
 const SEND_INTERVAL_MS = 2000;
 
 const SCOPE_LABEL: Record<Scope, string> = {
-  'orchid-reports:read': 'Chỉ đọc 6 nhóm Orchids World: Bao Cao Cong Viec HCM; Kế Hoạch 5 phút Làm Việc; Quản Lý Giờ Làm ( Đi Trễ ); Chuyen Hang Qua Lai Giua Cac CN; Báo Cáo Công Việc Hà Nội; Các Vấn Đề Tồn tại phải xử lý. Không gửi tin hoặc đọc nhóm khác.',
+  'orchid-reports:read': 'Chỉ đọc 7 nhóm Orchids World: Bao Cao Cong Viec HCM; Kế Hoạch 5 phút Làm Việc; Quản Lý Giờ Làm ( Đi Trễ ); Chuyen Hang Qua Lai Giua Cac CN; Báo Cáo Công Việc Hà Nội; Các Vấn Đề Tồn tại phải xử lý; Nhan hang - lay hang - lay hoa. Không gửi tin hoặc đọc nhóm khác.',
   'dlog-reports:read': 'Chỉ đọc 5 nhóm DLOG: Kế Hoạch 5 Phút; Báo Cáo Công Việc; Hủy cây hư; Off-Đi Trễ; Các vấn đề Tồn Tại phải xử lý. Nhóm chưa kết nối không có nghĩa là không có báo cáo. Không gửi tin hoặc đọc nhóm khác.',
   'kiotviet:read': 'Đọc dữ liệu quản trị KiotViet theo quyền chi nhánh được cấp; không tạo, sửa hoặc xóa chứng từ',
   "zalo:read": "Xem danh sách người liên hệ, nhóm Zalo và tra người dùng theo số điện thoại (không đọc nội dung tin nhắn)",

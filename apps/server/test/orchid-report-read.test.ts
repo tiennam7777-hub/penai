@@ -28,7 +28,7 @@ beforeEach(()=>{mocks.connected=true;mocks.sources.mockReset().mockResolvedValue
 
 describe('scoped report MCP',()=>{
   it('separates the two collection schemas, permissions, and unresolved sources',async()=>{
-    const orchids=await rpc('tools/list');expect(orchids.tools[1].inputSchema.properties.group.enum).toHaveLength(6);
+    const orchids=await rpc('tools/list');expect(orchids.tools[1].inputSchema.properties.group.enum).toEqual(['work','five_minute','attendance','transfers','hanoi_work','issues','receiving']);
     const p={...principal,scopes:[DLOG_REPORT_SCOPE]};
     const dlog=await rpc('tools/list',{},p,'dlog');expect(dlog.tools.map((t:any)=>t.name)).toEqual(['dlog_report_sources','dlog_report_messages','dlog_report_image']);
     expect(dlog.tools[1].inputSchema.properties.group.enum).toEqual(['work','five_minute','damaged_plants','attendance','issues']);
@@ -42,6 +42,15 @@ describe('scoped report MCP',()=>{
     const list=await rpc('tools/list');expect(list.tools.map((t:any)=>t.name)).toEqual(['orchid_report_sources','orchid_report_messages','orchid_report_image']);
     expect(list.tools.every((t:any)=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint)).toBe(true);
     const r=await call({group:'other',from:'2026-12-07',to:'2026-12-07'});expect(r.isError).toBe(true);expect(mocks.page).not.toHaveBeenCalled();
+  });
+  it('requires an explicit receiving pin and never exposes it to DLOG',async()=>{
+    const args={group:'receiving',from:'2026-12-08',to:'2026-12-08'};
+    expect((await call(args)).structuredContent.error.code).toBe('GROUP_NOT_ALLOWED');expect(mocks.page).not.toHaveBeenCalled();
+    mocks.sources.mockResolvedValue([{...source,group_key:'receiving',thread_id:'456',expected_name:'Nhan hang - lay hang - lay hoa'}]);
+    expect((await call(args)).structuredContent.group_id).toBe('456');
+    mocks.page.mockClear();
+    const dlog=await rpc('tools/call',{name:'dlog_report_messages',arguments:args},{...principal,scopes:[DLOG_REPORT_SCOPE]},'dlog');
+    expect(dlog.isError).toBe(true);expect(mocks.page).not.toHaveBeenCalled();
   });
   it('separates missing permission, changed source and disconnected listener from empty archive',async()=>{
     const args={group:'work',from:'2026-12-07',to:'2026-12-07'};
