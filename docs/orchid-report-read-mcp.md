@@ -14,9 +14,9 @@ OAuth + PKCE; hai audience và hai quyền độc lập. Token của bộ này k
 | Orchids World | `issues` | Các Vấn Đề Tồn tại phải xử lý | Hot 1 · 5512208674221678408 |
 | DLOG | `five_minute` | DLOG - Kế Hoạch 5 Phút | Trợ Lý Sửa Ảnh · 713658318715430142 |
 | DLOG | `damaged_plants` | DLOG - Hủy cây hư | Trợ Lý Sửa Ảnh · 612468670890655078 |
-| DLOG | `work` | DLOG-Báo Cáo Công Việc | Chưa ghim mã |
-| DLOG | `attendance` | DLOG-Off-Đi Trễ | Chưa ghim mã |
-| DLOG | `issues` | DLOG - Các vấn đề Tồn Tại phải xử lý | Chưa ghim mã |
+| DLOG | `work` | DLOG- Báo Cáo Công Việc | Trợ Lý Sửa Ảnh · 1369084952800274406 |
+| DLOG | `attendance` | DLOG - Off - Đi Trễ | Trợ Lý Sửa Ảnh · 6701278740845849062 |
+| DLOG | `issues` | DLOG - Các vấn đề tồn tại phải xử lý | Trợ Lý Sửa Ảnh · 394592745181558368 |
 
 Mỗi bộ có ba công cụ chỉ đọc. Orchids dùng tiền tố `orchid_report_`, DLOG dùng `dlog_report_`:
 
@@ -24,7 +24,11 @@ Mỗi bộ có ba công cụ chỉ đọc. Orchids dùng tiền tố `orchid_rep
 - `orchid_report_messages`: `group`, `from`, `to`, `limit` (1–200), `cursor`.
 - `orchid_report_image`: `group`, `message_id`; trả ảnh đã lưu của đúng tin nếu được cấp quyền ảnh.
 
-DLOG có `dlog_report_sources`, `dlog_report_messages`, `dlog_report_image` cùng cách dùng. Danh sách nhóm trong schema riêng theo bộ. Mã `work` hoặc `five_minute` ở hai bộ không trỏ cùng nguồn. Ba nhóm DLOG chưa có trong danh bạ PenAI giữ mã null và trạng thái `SOURCE_NOT_CONFIGURED`; gọi đọc trả lỗi này, không trả kết quả rỗng. Không tự tham gia nhóm hoặc ghim nhóm gần giống. Khi chủ tài khoản xác định đúng tài khoản đang tham gia và mã nhóm, quản trị mới ghim nguồn sau đối chiếu tên/quyền/thành viên.
+DLOG có `dlog_report_sources`, `dlog_report_messages`, `dlog_report_image` cùng cách dùng. Danh sách nhóm trong schema riêng theo bộ. Mã `work` hoặc `five_minute` ở hai bộ không trỏ cùng nguồn. Nguồn chưa ghim giữ mã null và trạng thái `SOURCE_NOT_CONFIGURED`; gọi đọc trả lỗi này, không trả kết quả rỗng. Không tự tham gia nhóm hoặc ghim nhóm gần giống. Khi chủ tài khoản xác định đúng tài khoản đang tham gia và mã nhóm, quản trị mới ghim nguồn sau đối chiếu tên/quyền/thành viên.
+
+Ngày 08/12/2026 lúc 14:11 +07, đồng bộ danh bạ trực tiếp xác minh thêm ba nhóm DLOG bên trên là thành viên (`is_contact=true`). Kênh PenAI tên `Trợ Lý Sửa Ảnh`, tên tài khoản Zalo hiện qua Inbox là `Nội Bộ Orchids World`. Script `packages/db/scripts/connect-dlog-remaining-20261208.sql` ghim đúng ba nguồn, bổ sung ba mã vào lịch sử chỉ định, đã thử ROLLBACK rồi COMMIT sau sao lưu `/var/backups/penai/20261208-141143`.
+
+**Giới hạn xác minh hiện tại:** sau khởi động lại lúc 14:12 +07, `getGroupChatHistory` trả HTTP 404 cho cả năm nguồn DLOG. Ba nguồn mới chưa có tin trong kho; API đọc kho vẫn hoạt động nhưng `NO_MESSAGES_STORED` không chứng minh nhóm không có báo cáo. Cần khôi phục đường lấy lịch sử hoặc xác minh một tin đến tự nhiên trong mỗi nhóm mới trước khi khẳng định đã đọc thành công. `READY` chỉ xác minh cấu hình/thành viên/kết nối, không chứng minh luồng tin hay lịch sử đầy đủ. Không bật AI/duyệt pairing, không gửi tin thử, không đọc BC Nhập Hàng.
 
 Ví dụ: `{"group":"five_minute","from":"2026-12-07","to":"2026-12-07"}`.
 Ngày tính theo Việt Nam và bao gồm toàn bộ ngày cuối. Nếu truyền ngày giờ, mốc `to` không bao gồm thời điểm cuối; giờ không có múi giờ được hiểu là +07:00. Chấp nhận ISO có Z hoặc +07:00. Khoảng tối đa 366 ngày.
