@@ -2,9 +2,10 @@ import { sql } from 'drizzle-orm';
 import type { WorkspaceContext } from '@penai/shared';
 import type { Db } from './client.js';
 
-export type ReportGroup = 'work' | 'five_minute';
+export type ReportCollection = 'orchids' | 'dlog';
+export type ReportGroup = 'work' | 'five_minute' | 'attendance' | 'transfers' | 'hanoi_work' | 'issues' | 'damaged_plants';
 export type ReportSource = {
-  group_key: ReportGroup; channel_id: string; thread_id: string; expected_name: string;
+  collection: ReportCollection; group_key: ReportGroup; channel_id: string | null; thread_id: string | null; expected_name: string;
   allow_media: boolean; valid: boolean; oldest_at: string | null; latest_at: string | null;
 };
 export type ReportMessage = {
@@ -21,30 +22,30 @@ async function reportRead<T>(db:Db,ctx:WorkspaceContext,fn:(tx:Db)=>Promise<T>):
   },{isolationLevel:'repeatable read',accessMode:'read only'});
 }
 
-export async function orchidReportSources(db:Db,ctx:WorkspaceContext):Promise<ReportSource[]> {
+export async function orchidReportSources(db:Db,ctx:WorkspaceContext,collection:ReportCollection='orchids'):Promise<ReportSource[]> {
   return reportRead(db,ctx,async tx=>{
     const r=await tx.execute(sql`SELECT s.*,r.allow_media,
       (c.enabled AND c.kind='zalo_personal' AND c.config->'inbox' IS DISTINCT FROM 'false'::jsonb
         AND t.kind='group' AND t.is_contact AND t.name=s.expected_name) IS TRUE AS valid,
       (SELECT min(sent_at) FROM inbox_messages m WHERE m.channel_id=s.channel_id AND m.thread_id=s.thread_id AND m.direction='in') AS oldest_at,
       (SELECT max(sent_at) FROM inbox_messages m WHERE m.channel_id=s.channel_id AND m.thread_id=s.thread_id AND m.direction='in') AS latest_at
-      FROM orchid_report_sources s JOIN orchid_report_readers r USING(workspace_id)
-      JOIN channels c ON c.id=s.channel_id AND c.workspace_id=s.workspace_id
+      FROM report_read_sources s JOIN report_readers r USING(workspace_id,collection)
+      LEFT JOIN channels c ON c.id=s.channel_id AND c.workspace_id=s.workspace_id
       LEFT JOIN inbox_threads t ON t.channel_id=s.channel_id AND t.thread_id=s.thread_id
-      WHERE r.user_id=${ctx.userId} ORDER BY s.group_key`);
+      WHERE r.user_id=${ctx.userId} AND s.collection=${collection} ORDER BY s.group_key`);
     return r.rows.map(row=>({...row,oldest_at:iso(row.oldest_at),latest_at:iso(row.latest_at)})) as ReportSource[];
   });
 }
 
 /** Rechecks reader and pinned source in the same transaction as each read. */
 export async function orchidReportPage(db:Db,ctx:WorkspaceContext,q:{
-  group:ReportGroup; from:string; to:string; after:string; snapshot?:string; limit:number; messageId?:string;
+  collection?:ReportCollection; group:ReportGroup; from:string; to:string; after:string; snapshot?:string; limit:number; messageId?:string;
 }):Promise<{snapshot:string;total:number;rows:ReportMessage[]}> {
   return reportRead(db,ctx,async tx=>{
-    const auth=await tx.execute(sql`SELECT s.channel_id,s.thread_id FROM orchid_report_sources s
-      JOIN orchid_report_readers r USING(workspace_id) JOIN channels c ON c.id=s.channel_id
+    const auth=await tx.execute(sql`SELECT s.channel_id,s.thread_id FROM report_read_sources s
+      JOIN report_readers r USING(workspace_id,collection) JOIN channels c ON c.id=s.channel_id
       JOIN inbox_threads t ON t.channel_id=s.channel_id AND t.thread_id=s.thread_id
-      WHERE r.user_id=${ctx.userId} AND s.group_key=${q.group} AND c.enabled AND c.kind='zalo_personal'
+      WHERE r.user_id=${ctx.userId} AND s.collection=${q.collection??'orchids'} AND s.group_key=${q.group} AND c.enabled AND c.kind='zalo_personal'
       AND c.config->'inbox' IS DISTINCT FROM 'false'::jsonb AND t.kind='group' AND t.is_contact AND t.name=s.expected_name
       ${q.messageId ? sql`AND r.allow_media` : sql``}`);
     const source=auth.rows[0]; if(!source)throw new Error('REPORT_ACCESS_DENIED');

@@ -22,6 +22,10 @@ describe("MCP server — OAuth helpers", () => {
     expect(mcpResourceRequest(o,undefined,undefined)?.scopes).not.toContain('orchid-reports:read');
     expect(mcpTokenResourceMatches(o,'/mcp',o+'/mcp/orchid-reports')).toBe(false);
     expect(isMcpPublicPath('/mcp/orchid-reports')).toBe(true);
+    expect(mcpResourceRequest(o,o+'/mcp/dlog-reports',undefined)).toEqual({path:'/mcp/dlog-reports',scopes:['dlog-reports:read']});
+    expect(mcpResourceRequest(o,o+'/mcp/dlog-reports','orchid-reports:read')).toBeNull();
+    expect(mcpResourceRequest(o,undefined,'orchid-reports:read dlog-reports:read')).toBeNull();
+    expect(mcpTokenResourceMatches(o,'/mcp/orchid-reports',o+'/mcp/dlog-reports')).toBe(false);
   });
   it("PKCE S256", () => {
     const verifier = "a".repeat(43) + "-._~";

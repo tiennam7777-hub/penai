@@ -66,7 +66,7 @@ import { parseCookies, SESSION_COOKIE, clientIp } from "./web-auth.js";
 import { KV_RESOURCE, KV_SCOPE } from './kiotviet-read.js';
 import { kvPolicy, kvErrorCode, kvAudited } from './kiotviet-read-service.js';
 import { buildKiotvietMcpServer } from './kiotviet-read-mcp.js';
-import { REPORT_RESOURCE, REPORT_SCOPE, reportPolicy, reportErrorCode, buildOrchidReportMcpServer } from './orchid-report-read.js';
+import { REPORT_ENDPOINTS, reportEndpoint, reportPolicy, reportErrorCode, buildOrchidReportMcpServer } from './orchid-report-read.js';
 import {
   allowedInboxChannelIds,
   ImageInputError,
@@ -81,7 +81,7 @@ import {
 } from "./inbox.js";
 
 export const MCP_SCOPES = ["zalo:read", "zalo:send", "zalo:messages", "whatsapp:read", "whatsapp:send", "whatsapp:messages"] as const;
-type Scope = (typeof MCP_SCOPES)[number] | typeof KV_SCOPE | typeof REPORT_SCOPE;
+type Scope = (typeof MCP_SCOPES)[number] | typeof KV_SCOPE | (typeof REPORT_ENDPOINTS)[number]['scope'];
 
 const ACCESS_TTL_S = 3600;
 const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
@@ -90,7 +90,8 @@ const CONSENT_COOKIE = "penai_mcp_consent";
 const SEND_INTERVAL_MS = 2000;
 
 const SCOPE_LABEL: Record<Scope, string> = {
-  [REPORT_SCOPE]: 'Chỉ đọc tin và ảnh được phép từ hai nhóm Bao Cao Cong Viec HCM và Kế Hoạch 5 phút Làm Việc; không gửi tin hoặc đọc nhóm khác',
+  'orchid-reports:read': 'Chỉ đọc 6 nhóm Orchids World: Bao Cao Cong Viec HCM; Kế Hoạch 5 phút Làm Việc; Quản Lý Giờ Làm ( Đi Trễ ); Chuyen Hang Qua Lai Giua Cac CN; Báo Cáo Công Việc Hà Nội; Các Vấn Đề Tồn tại phải xử lý. Không gửi tin hoặc đọc nhóm khác.',
+  'dlog-reports:read': 'Chỉ đọc 5 nhóm DLOG: Kế Hoạch 5 Phút; Báo Cáo Công Việc; Hủy cây hư; Off-Đi Trễ; Các vấn đề Tồn Tại phải xử lý. Nhóm chưa kết nối không có nghĩa là không có báo cáo. Không gửi tin hoặc đọc nhóm khác.',
   'kiotviet:read': 'Đọc dữ liệu quản trị KiotViet theo quyền chi nhánh được cấp; không tạo, sửa hoặc xóa chứng từ',
   "zalo:read": "Xem danh sách người liên hệ, nhóm Zalo và tra người dùng theo số điện thoại (không đọc nội dung tin nhắn)",
   "zalo:send": "Gửi tin nhắn và hình ảnh từ tài khoản Zalo cá nhân đang kết nối",
@@ -166,9 +167,9 @@ export function mcpResourceRequest(origin:string,resource:unknown,scope:unknown)
   if(resource!==undefined&&typeof resource!=='string')return null;
   const target=typeof resource==='string'?resource.replace(/\/$/,''):'';
   const parts=typeof scope==='string'?scope.split(/\s+/).filter(Boolean):[];
-  const reports=target===origin+REPORT_RESOURCE||(!target&&parts.includes(REPORT_SCOPE));
-  if(reports){if(target&&target!==origin+REPORT_RESOURCE)return null;if(parts.some(s=>s!==REPORT_SCOPE&&s!=='offline_access'))return null;return {path:REPORT_RESOURCE,scopes:[REPORT_SCOPE]};}
-  if(parts.includes(REPORT_SCOPE))return null;
+  const reports=REPORT_ENDPOINTS.find(e=>target===origin+e.resource||(!target&&parts.includes(e.scope)));
+  if(reports){if(target&&target!==origin+reports.resource)return null;if(parts.some(s=>s!==reports.scope&&s!=='offline_access'))return null;return {path:reports.resource,scopes:[reports.scope]};}
+  if(REPORT_ENDPOINTS.some(e=>parts.includes(e.scope)))return null;
   const kiot=target===origin+KV_RESOURCE||(!target&&parts.includes(KV_SCOPE));
   if(kiot){if(target&&target!==origin+KV_RESOURCE)return null;if(parts.some(s=>s!==KV_SCOPE&&s!=='offline_access'))return null;return {path:KV_RESOURCE,scopes:[KV_SCOPE]};}
   if(target&&target!==origin+'/mcp'&&target!==origin)return null;
@@ -926,7 +927,7 @@ fieldset{border:1px solid #e1e5ee;border-radius:10px;margin:14px 0;padding:6px 1
 button.sec{background:#e6e9f0;color:#1c2333}.err{background:#fde8e8;color:#9b1c1c;padding:8px 10px;border-radius:8px}.hint{font-size:.8rem;color:#5b6475}.who{background:#eef7ee;padding:8px 10px;border-radius:8px}
 </style></head><body><main>
 <div class="eyebrow">${esc(input.brand)} · kết nối AI (MCP)</div>
-<h1>${input.scopes.includes(REPORT_SCOPE) ? 'Cho phép chỉ đọc hai nhóm báo cáo' : input.scopes.includes(KV_SCOPE) ? 'Cho phép đọc dữ liệu KiotViet' : 'Cho phép ứng dụng dùng Zalo / WhatsApp của bạn'}</h1>
+<h1>${REPORT_ENDPOINTS.some(e=>input.scopes.includes(e.scope)) ? 'Cho phép chỉ đọc '+REPORT_ENDPOINTS.find(e=>input.scopes.includes(e.scope))!.name : input.scopes.includes(KV_SCOPE) ? 'Cho phép đọc dữ liệu KiotViet' : 'Cho phép ứng dụng dùng Zalo / WhatsApp của bạn'}</h1>
 <p><b>${esc(input.clientName)}</b> xin kết nối. Tên ứng dụng do bên kết nối tự khai — hãy kiểm tra địa chỉ nhận quyền:</p>
 <p class="cb">${esc(input.callbackOrigin)}</p>
 ${input.error ? `<p class="err">${esc(input.error)}</p>` : ""}
@@ -1016,7 +1017,7 @@ export function isMcpPublicPath(path: string): boolean {
   return (
     path === "/mcp" ||
     path === KV_RESOURCE ||
-    path === REPORT_RESOURCE ||
+    !!reportEndpoint(path) ||
     path.startsWith("/.well-known/oauth-") ||
     path === "/oauth/authorize" ||
     path === "/oauth/token" ||
@@ -1065,7 +1066,7 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
     revocation_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
-    scopes_supported: [...MCP_SCOPES, KV_SCOPE, REPORT_SCOPE, 'offline_access'],
+    scopes_supported: [...MCP_SCOPES, KV_SCOPE, ...REPORT_ENDPOINTS.map(e=>e.scope), 'offline_access'],
     authorization_response_iss_parameter_supported: true,
   });
   for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp"]) {
@@ -1095,14 +1096,16 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
   app.get('/.well-known/oauth-authorization-server'+KV_RESOURCE,async(_req,reply)=>{
     const o=origin(reply);if(!o)return;return reply.headers(cors).send(asMetadata(o));
   });
-  app.get('/.well-known/oauth-protected-resource'+REPORT_RESOURCE,async(_req,reply)=>{
+  for(const endpoint of REPORT_ENDPOINTS) {
+  app.get('/.well-known/oauth-protected-resource'+endpoint.resource,async(_req,reply)=>{
     const o=origin(reply);if(!o)return;
-    return reply.headers(cors).send({resource:o+REPORT_RESOURCE,authorization_servers:[o],scopes_supported:[REPORT_SCOPE],bearer_methods_supported:['header'],resource_name:brand()+' Báo cáo Zalo chỉ đọc'});
+    return reply.headers(cors).send({resource:o+endpoint.resource,authorization_servers:[o],scopes_supported:[endpoint.scope],bearer_methods_supported:['header'],resource_name:endpoint.name+' chỉ đọc'});
   });
-  app.get('/.well-known/oauth-authorization-server'+REPORT_RESOURCE,async(_req,reply)=>{
+  app.get('/.well-known/oauth-authorization-server'+endpoint.resource,async(_req,reply)=>{
     const o=origin(reply);if(!o)return;return reply.headers(cors).send(asMetadata(o));
   });
-  for (const path of ["/oauth/register", "/oauth/token", "/oauth/revoke", "/mcp", KV_RESOURCE, REPORT_RESOURCE]) {
+  }
+  for (const path of ["/oauth/register", "/oauth/token", "/oauth/revoke", "/mcp", KV_RESOURCE, ...REPORT_ENDPOINTS.map(e=>e.resource)]) {
     app.options(path, async (req, reply) =>
       reply
         .headers({
@@ -1290,11 +1293,12 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
     const chosen = chosenRaw.filter((s) => requested.includes(s));
     if (!chosen.length) return renderConsent(req, reply, id, csrf, "Chọn ít nhất một quyền.");
     const resourcePath=String(pending.params.resourcePath??'/mcp');
-    if(resourcePath===REPORT_RESOURCE){
+    const reportTarget=reportEndpoint(resourcePath);
+    if(reportTarget){
       const principal=await lookupMcpGrantPrincipal(db,userId,workspaceId);
       if(!principal?.isActive)return renderConsent(req,reply,id,csrf,'Tài khoản không còn hoạt động.');
-      try{await reportPolicy(db,{workspaceId,userId,role:principal.role});}catch{return renderConsent(req,reply,id,csrf,'Chưa được cấp quyền đọc hai nhóm báo cáo.');}
-      if(chosen.some(s=>s!==REPORT_SCOPE))return htmlError(reply,400,'Quyền đọc báo cáo không được trộn với quyền khác.');
+      try{await reportPolicy(db,{workspaceId,userId,role:principal.role},reportTarget.collection);}catch{return renderConsent(req,reply,id,csrf,'Chưa được cấp quyền đọc '+reportTarget.name+'.');}
+      if(chosen.some(s=>s!==reportTarget.scope))return htmlError(reply,400,'Quyền đọc báo cáo không được trộn với quyền khác.');
     }
     if(resourcePath===KV_RESOURCE){
       const principal=await lookupMcpGrantPrincipal(db,userId,workspaceId);
@@ -1357,7 +1361,7 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
         if (rec.usedAt && Date.now() - rec.usedAt.getTime() > 60_000) await revokeMcpOauthGrant(db, grant.id);
         return oauthError(reply, 400, "invalid_grant", "Refresh token đã được dùng; hãy kết nối lại.");
       }
-      const exclusiveScope=grant.resourcePath===KV_RESOURCE?KV_SCOPE:grant.resourcePath===REPORT_RESOURCE?REPORT_SCOPE:null;
+      const exclusiveScope=grant.resourcePath===KV_RESOURCE?KV_SCOPE:reportEndpoint(grant.resourcePath)?.scope??null;
       const want = str(b.scope) ? (exclusiveScope?str(b.scope).split(/\s+/).filter(s=>s===exclusiveScope):(parseScopes(str(b.scope))??[])) : rec.scopes;
       const scopes = want.filter((s) => rec.scopes.includes(s));
       return reply.send(await issueTokens(db, grant.id, scopes.length ? scopes : rec.scopes));
@@ -1385,7 +1389,7 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
     .map((s) => s.trim())
     .filter(Boolean);
 
-  for(const resourcePath of ['/mcp',KV_RESOURCE,REPORT_RESOURCE]) app.post(resourcePath, async (req, reply) => {
+  for(const resourcePath of ['/mcp',KV_RESOURCE,...REPORT_ENDPOINTS.map(e=>e.resource)]) app.post(resourcePath, async (req, reply) => {
     const o = origin(reply);
     if (!o) return;
     const reqOrigin = req.headers.origin;
@@ -1405,9 +1409,10 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
         .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
     }
     if((principal.grant.resourcePath??'/mcp')!==resourcePath)return reply.code(403).send({error:'invalid_token_audience'});
-    if(resourcePath===REPORT_RESOURCE){
-      if(!principal.scopes.includes(REPORT_SCOPE))return reply.code(403).send({error:'insufficient_scope'});
-      try{await reportPolicy(db,principal.ctx);}catch(e){return reply.code(403).send({error:reportErrorCode(e)});}
+    const reportTarget=reportEndpoint(resourcePath);
+    if(reportTarget){
+      if(!principal.scopes.includes(reportTarget.scope))return reply.code(403).send({error:'insufficient_scope'});
+      try{await reportPolicy(db,principal.ctx,reportTarget.collection);}catch(e){return reply.code(403).send({error:reportErrorCode(e)});}
     }
     if(resourcePath===KV_RESOURCE){
       if(!principal.scopes.includes(KV_SCOPE))return reply.code(403).send({error:'insufficient_scope'});
@@ -1418,7 +1423,7 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
       return reply.code(429).header("retry-after", "30").send({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limited" } });
     }
     const { readable, kinds } = resourcePath!=='/mcp'?{readable:[],kinds:new Set<string>()}:await messageReadableChannels({ db, dataDir: deps.dataDir }, principal.ctx);
-    const server = resourcePath===REPORT_RESOURCE?buildOrchidReportMcpServer(db,principal,deps.dataDir):resourcePath===KV_RESOURCE?buildKiotvietMcpServer(db,principal,brand()):buildMcpServer({ db, dataDir: deps.dataDir }, principal, brand(), readable, kinds);
+    const server = reportTarget?buildOrchidReportMcpServer(db,principal,deps.dataDir,reportTarget.collection):resourcePath===KV_RESOURCE?buildKiotvietMcpServer(db,principal,brand()):buildMcpServer({ db, dataDir: deps.dataDir }, principal, brand(), readable, kinds);
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     try {
       await server.connect(transport);
@@ -1442,7 +1447,7 @@ export function registerMcpServerRoutes(app: FastifyInstance, deps: { db: Db; da
       void server.close().catch(() => {});
     }
   });
-  for(const resourcePath of [KV_RESOURCE,REPORT_RESOURCE]) {
+  for(const resourcePath of [KV_RESOURCE,...REPORT_ENDPOINTS.map(e=>e.resource)]) {
     app.get(resourcePath,async(_req,reply)=>reply.code(405).header('allow','POST, OPTIONS').send({error:'Use Streamable HTTP POST'}));
     app.delete(resourcePath,async(_req,reply)=>reply.code(405).header('allow','POST, OPTIONS').send({}));
   }

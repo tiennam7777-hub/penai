@@ -4,18 +4,18 @@ import { join } from 'node:path';
 import Fastify from 'fastify';
 import { describe,it,expect,vi,beforeEach } from 'vitest';
 import { WebStandardStreamableHTTPServerTransport } from '@penai/mcp';
-import type { Db,ReportSource } from '@penai/db';
+import type { Db,ReportSource,ReportCollection } from '@penai/db';
 import type { McpPrincipal } from '../src/mcp-server.js';
 const mocks=vi.hoisted(()=>({sources:vi.fn(),page:vi.fn(),connected:true}));
 vi.mock('@penai/db',()=>({orchidReportSources:mocks.sources,orchidReportPage:mocks.page}));
 vi.mock('../src/inbox.js',()=>({inboxRuntimeFor:()=>({isConnected:()=>mocks.connected}),sniffImage:(b:Buffer)=>b.subarray(1,4).toString()==='PNG'?{mime:'image/png'}:null}));
-import { buildOrchidReportMcpServer,reportRange,reportCursorEncode,reportCursorDecode,reportLocalImage,REPORT_SCOPE } from '../src/orchid-report-read.js';
+import { buildOrchidReportMcpServer,reportRange,reportCursorEncode,reportCursorDecode,reportLocalImage,REPORT_SCOPE,DLOG_REPORT_SCOPE } from '../src/orchid-report-read.js';
 
-const source:ReportSource={group_key:'work',channel_id:'c',thread_id:'123',expected_name:'Bao Cao Cong Viec HCM',allow_media:true,valid:true,oldest_at:null,latest_at:null};
+const source:ReportSource={collection:'orchids',group_key:'work',channel_id:'c',thread_id:'123',expected_name:'Bao Cao Cong Viec HCM',allow_media:true,valid:true,oldest_at:null,latest_at:null};
 const principal={ctx:{workspaceId:'w',userId:'u',role:'ws_admin'},grant:{id:'g'},scopes:[REPORT_SCOPE]} as McpPrincipal;
 const message=(id:string)=>({id,msg_id:'z'+id,sender_id:'person',sender_name:'Employee',sent_at:'2026-12-07T17:00:00Z',content_type:'text',text:'Bccv',media:null,meta:null});
-async function rpc(method:string,params:unknown={},p=principal) {
-  const server=buildOrchidReportMcpServer({} as Db,p,'.');
+async function rpc(method:string,params:unknown={},p=principal,collection:ReportCollection='orchids') {
+  const server=buildOrchidReportMcpServer({} as Db,p,'.',collection);
   const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
   await server.connect(transport);
   try {
@@ -27,6 +27,17 @@ const call=(args:unknown,p=principal)=>rpc('tools/call',{name:'orchid_report_mes
 beforeEach(()=>{mocks.connected=true;mocks.sources.mockReset().mockResolvedValue([source]);mocks.page.mockReset().mockResolvedValue({snapshot:'9',total:1,rows:[message('1')]});});
 
 describe('scoped report MCP',()=>{
+  it('separates the two collection schemas, permissions, and unresolved sources',async()=>{
+    const orchids=await rpc('tools/list');expect(orchids.tools[1].inputSchema.properties.group.enum).toHaveLength(6);
+    const p={...principal,scopes:[DLOG_REPORT_SCOPE]};
+    const dlog=await rpc('tools/list',{},p,'dlog');expect(dlog.tools.map((t:any)=>t.name)).toEqual(['dlog_report_sources','dlog_report_messages','dlog_report_image']);
+    expect(dlog.tools[1].inputSchema.properties.group.enum).toEqual(['work','five_minute','damaged_plants','attendance','issues']);
+    mocks.sources.mockResolvedValue([{...source,collection:'dlog',channel_id:null,thread_id:null,valid:false}]);
+    const pending=await rpc('tools/call',{name:'dlog_report_messages',arguments:{group:'work',from:'2026-12-07',to:'2026-12-07'}},p,'dlog');
+    expect(pending.structuredContent.error.code).toBe('SOURCE_NOT_CONFIGURED');expect(mocks.page).not.toHaveBeenCalled();
+    const list=await rpc('tools/call',{name:'dlog_report_sources',arguments:{}},p,'dlog');expect(list.structuredContent.sources[0].status).toBe('SOURCE_NOT_CONFIGURED');
+    expect((await rpc('tools/call',{name:'dlog_report_sources',arguments:{}},principal,'dlog')).structuredContent.error.code).toBe('INSUFFICIENT_SCOPE');
+  });
   it('exports exactly three read-only tools and refuses arbitrary groups before reading',async()=>{
     const list=await rpc('tools/list');expect(list.tools.map((t:any)=>t.name)).toEqual(['orchid_report_sources','orchid_report_messages','orchid_report_image']);
     expect(list.tools.every((t:any)=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint)).toBe(true);

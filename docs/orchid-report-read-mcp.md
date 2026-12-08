@@ -1,18 +1,30 @@
-# Đọc thử hai nhóm báo cáo qua MCP
+# Hai bộ nguồn báo cáo qua MCP
 
-Endpoint riêng: `https://ai.phonglanvietnam.com/mcp/orchid-reports`.
-OAuth + PKCE; scope duy nhất `orchid-reports:read`. Kết nối Zalo cũ không tự có quyền này.
+Orchids World Báo Cáo: `https://ai.phonglanvietnam.com/mcp/orchid-reports`, scope `orchid-reports:read`.
+DLOG Báo Cáo: `https://ai.phonglanvietnam.com/mcp/dlog-reports`, scope `dlog-reports:read`.
+OAuth + PKCE; hai audience và hai quyền độc lập. Token của bộ này không đọc bộ kia; token Zalo/KiotViet cũng không đọc được.
 
-| group | Tên nhóm đã xác nhận | Nguồn Hot 1 |
-|---|---|---|
-| `work` | Bao Cao Cong Viec HCM | 2452659039206000446 |
-| `five_minute` | Kế Hoạch 5 phút Làm Việc | 143336074901852362 |
+| Bộ nguồn | group | Tên nhóm | Mã nguồn đã xác minh |
+|---|---|---|---|
+| Orchids World | `work` | Bao Cao Cong Viec HCM | Hot 1 · 2452659039206000446 |
+| Orchids World | `five_minute` | Kế Hoạch 5 phút Làm Việc | Hot 1 · 143336074901852362 |
+| Orchids World | `attendance` | Quản Lý Giờ Làm ( Đi Trễ ) | Hot 1 · 7714644029979559992 |
+| Orchids World | `transfers` | Chuyen Hang Qua Lai Giua Cac CN | Hot 1 · 408707135382373787 |
+| Orchids World | `hanoi_work` | Báo Cáo Công Việc Hà Nội | Hot 1 · 3796829152600549766 |
+| Orchids World | `issues` | Các Vấn Đề Tồn tại phải xử lý | Hot 1 · 5512208674221678408 |
+| DLOG | `five_minute` | DLOG - Kế Hoạch 5 Phút | Trợ Lý Sửa Ảnh · 713658318715430142 |
+| DLOG | `damaged_plants` | DLOG - Hủy cây hư | Trợ Lý Sửa Ảnh · 612468670890655078 |
+| DLOG | `work` | DLOG-Báo Cáo Công Việc | Chưa ghim mã |
+| DLOG | `attendance` | DLOG-Off-Đi Trễ | Chưa ghim mã |
+| DLOG | `issues` | DLOG - Các vấn đề Tồn Tại phải xử lý | Chưa ghim mã |
 
-Ba công cụ chỉ đọc:
+Mỗi bộ có ba công cụ chỉ đọc. Orchids dùng tiền tố `orchid_report_`, DLOG dùng `dlog_report_`:
 
 - `orchid_report_sources`: tên, mã nguồn, trạng thái kết nối, khoảng tin đã lưu, quyền ảnh.
 - `orchid_report_messages`: `group`, `from`, `to`, `limit` (1–200), `cursor`.
 - `orchid_report_image`: `group`, `message_id`; trả ảnh đã lưu của đúng tin nếu được cấp quyền ảnh.
+
+DLOG có `dlog_report_sources`, `dlog_report_messages`, `dlog_report_image` cùng cách dùng. Danh sách nhóm trong schema riêng theo bộ. Mã `work` hoặc `five_minute` ở hai bộ không trỏ cùng nguồn. Ba nhóm DLOG chưa có trong danh bạ PenAI giữ mã null và trạng thái `SOURCE_NOT_CONFIGURED`; gọi đọc trả lỗi này, không trả kết quả rỗng. Không tự tham gia nhóm hoặc ghim nhóm gần giống. Khi chủ tài khoản xác định đúng tài khoản đang tham gia và mã nhóm, quản trị mới ghim nguồn sau đối chiếu tên/quyền/thành viên.
 
 Ví dụ: `{"group":"five_minute","from":"2026-12-07","to":"2026-12-07"}`.
 Ngày tính theo Việt Nam và bao gồm toàn bộ ngày cuối. Nếu truyền ngày giờ, mốc `to` không bao gồm thời điểm cuối; giờ không có múi giờ được hiểu là +07:00. Chấp nhận ISO có Z hoặc +07:00. Khoảng tối đa 366 ngày.
@@ -25,9 +37,9 @@ Mỗi tin trả `message_id` (mã Zalo), `archive_id`, người gửi, thời gi
 
 Theo phạm vi thử hiện tại: chỉ đọc báo cáo gốc, chưa đối chiếu nhân viên trong ca, hạn nộp, đủ/trễ/thiếu; không tự nhắn kết quả cho ai.
 
-Migration `0057` mặc định không cấp ai quyền. Bảng nguồn chỉ chứa hai khóa cố định và hai tên đã xác nhận. Bảng người đọc cho phép riêng từng người, quyền ảnh mặc định tắt; role quản trị cũng cần được cấp. Mỗi lượt đọc kiểm tra lại người dùng, workspace, nguồn đã ghim, tên nhóm, trạng thái thành viên và lưu Inbox. App chỉ có SELECT trên hai bảng quyền, không tự mở thêm phạm vi.
+Migration `0058` thêm `report_read_sources` và `report_readers`, giữ nguyên các bảng pilot `0057` để hỗ trợ rollback. Chỉ chuyển hai nguồn và quyền Orchids cũ sang bảng mới; DLOG không tự có quyền. Bảng nguồn chỉ nhận 6 khóa Orchids và 5 khóa DLOG. Bảng người đọc cho phép riêng từng người, từng bộ; quyền ảnh mặc định tắt, quản trị cũng cần được cấp. Mỗi lượt đọc kiểm tra lại người dùng, workspace, nguồn đã ghim, tên nhóm, trạng thái thành viên và lưu Inbox. App chỉ có SELECT trên các bảng quyền, không tự mở thêm phạm vi.
 
-Triển khai bằng Git + `penai update --channel main --yes`, sao lưu trước. Sau migration, thử script `packages/db/scripts/configure-orchid-report-read-20261208.sql` trong giao dịch ROLLBACK rồi mới COMMIT. Script chỉ cấp người đọc đã chỉ định và ghim hai ID Hot 1; không bật quyền MCP đọc toàn kênh. OAuth audience độc lập với `/mcp` và `/mcp/kiotviet`; không có gửi tin, thả cảm xúc hoặc tham gia nhóm trong endpoint này.
+Triển khai bằng Git + `penai update --channel main --yes`, sao lưu trước. Sau migration, thử `packages/db/scripts/configure-report-collections-20261208.sql` trong giao dịch ROLLBACK rồi mới COMMIT. Script chỉ cấp người đọc đã chỉ định, ghim 8 nguồn có sẵn, để 3 nguồn chưa xác định ở trạng thái chờ; không bật quyền MCP đọc toàn kênh. Các endpoint không có gửi tin, thả cảm xúc hoặc tham gia nhóm. Cập nhật mô tả/schema của plugin Orchids đang có và tạo plugin DLOG với endpoint/scope riêng; thử trực tiếp trong Tiểu Bảo trước khi khẳng định plugin đã dùng được.
 
 Kiểm tra:
 
@@ -37,4 +49,4 @@ pnpm exec vitest run apps/server/test/orchid-report-read.test.ts apps/server/tes
 ```
 
 Test HTTP cần PostgreSQL thử nghiệm **tách cụm sản xuất** theo `phat-trien.md`.
-CLI `packages/db/src/cli-orchid-report-smoke.ts` là phép thử quản trị chủ động: tạo một grant hẹp tạm thời, đọc hết trang trong hai ngày mẫu đã xác định, đối chiếu hai mã báo cáo thật, thử ảnh lưu, audience, scope, rồi thu hồi grant trong `finally`. Không thay việc người dùng cấp OAuth cho plugin/Tiểu Bảo thật. Không in token, mật khẩu hoặc dữ liệu ảnh base64 ra log.
+CLI `packages/db/src/cli-orchid-report-smoke.ts` nhận bộ nguồn `orchids` hoặc `dlog` ở tham số cuối: tạo grant hẹp tạm thời, đọc hết trang ngày có tin mới nhất của mỗi nguồn sẵn sàng, trả mẫu tin thật, thử ảnh lưu, audience/scope, kiểm tra nguồn chờ trả đúng lỗi, rồi thu hồi grant trong `finally`. Không thay việc người dùng cấp OAuth cho plugin/Tiểu Bảo thật. Không in token, mật khẩu hoặc dữ liệu ảnh base64 ra log.
