@@ -1,0 +1,1576 @@
+{
+  "source_file": "Orchids_World_Checklist_V1.xlsx",
+  "source_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+  "branches": [
+    "HCM",
+    "Hòa Bình",
+    "Khâm Thiên"
+  ],
+  "guidance": [
+    [
+      "ORCHIDS WORLD | CHECKLIST V1",
+      "Bản chuẩn dự thảo — chưa phải hệ thống online"
+    ],
+    [
+      "Phạm vi",
+      "3 cửa hàng; 11 chức danh. Người kiêm nhiệm có thể nhận nhiều vai trò."
+    ],
+    [
+      "Hiệu lực",
+      "Chỉ các mốc 08:00, 09:00, 10:00 là đã được anh Nam nêu. Các mốc khác và phân công cụ thể là đề xuất; duyệt trước khi kích hoạt."
+    ],
+    [
+      "Nơi đánh",
+      "Đích chính: PenAI trên điện thoại. Tạm thời có thể dùng bảng theo dõi chung online có phân quyền; Zalo nhận nhắc việc và minh chứng."
+    ],
+    [
+      "Mỗi ngày",
+      "Hệ thống sinh việc theo chi nhánh, người trực ca và danh mục; không dùng lại dòng ngày cũ, không xóa lịch sử."
+    ],
+    [
+      "Người làm",
+      "Bấm Đã báo cáo, gửi minh chứng, nêu vướng mắc; không tự duyệt kết quả."
+    ],
+    [
+      "Người kiểm",
+      "Xác nhận Đạt / Thiếu minh chứng / Yêu cầu sửa; chỉ Đạt mới đóng việc. Không áp dụng phải có lý do và được duyệt."
+    ],
+    [
+      "Nhắc việc",
+      "Khi đến hạn chưa đạt, nhắc đúng người; kiểm lại sau 1 giờ, chuyển cấp quản lý nếu còn tồn; dừng khi đạt. Tần suất là đề xuất."
+    ],
+    [
+      "Tách thời gian",
+      "Lưu giờ hoàn thành tự khai, giờ hệ thống nhận báo cáo, giờ duyệt; không ghi đè dấu vết. Báo trễ khác làm trễ."
+    ],
+    [
+      "Lỗi nguồn",
+      "Chưa đọc được dữ liệu hoặc không xác minh được ca làm thì báo lỗi nguồn, không gán vi phạm."
+    ],
+    [
+      "Chống trùng",
+      "Khóa việc: ngày + chi nhánh + mã việc + người được giao (+ mã đơn/lô đối với việc phát sinh); khóa nhắc: mã lần giao việc + cấp nhắc."
+    ],
+    [
+      "Quyền",
+      "Nhân viên chỉ sửa báo cáo của mình; quản lý duyệt phạm vi chi nhánh; giám sát xem toàn chuỗi; anh Nam quản lý cấu hình. AI đọc/nhắc theo quyền."
+    ],
+    [
+      "Tích hợp MCP",
+      "Danh mục việc, truy vấn nhiệm vụ theo hạn/trạng thái, đọc minh chứng, nhật ký nhắc, ghi nhận nhắc có chống trùng; không tự duyệt hoặc trừ lương."
+    ],
+    [
+      "Đánh giá tuần",
+      "Tỷ lệ đạt đúng hạn, đạt trễ, thiếu minh chứng, số việc tồn, số lần nhắc; loại việc không áp dụng đã duyệt khỏi mẫu số."
+    ],
+    [
+      "Cần bổ sung",
+      "Danh sách người, UID Zalo, chi nhánh, ca/ngày nghỉ, người kiểm thay thế, checklist nào bắt buộc ảnh; xác minh gửi Zalo và lịch chạy tự động."
+    ],
+    [
+      "Mẫu theo dõi ngày",
+      "9 dòng minh họa cho ba cửa hàng × ba công việc; chưa có tên, ngày, kết quả thực tế. Sao chép mẫu cho ngày mới hoặc nhập vào hệ thống."
+    ]
+  ],
+  "count": 53,
+  "titles": [
+    "Cửa hàng trưởng",
+    "Giám sát nội bộ",
+    "Kiểm tra chất lượng cắm",
+    "Kế toán bán hàng",
+    "Marketing",
+    "Nhân viên chốt đơn",
+    "Nhân viên phụ việc / hậu cần",
+    "Quản lý bán hàng",
+    "Shipper",
+    "Thợ cắm hoa",
+    "Trưởng nhóm shipper"
+  ],
+  "templates": [
+    {
+      "name": "Kiểm tra cửa kính đã lau sạch, giao người xử lý nếu chưa đạt",
+      "content": "Kiểm tra cửa kính đã lau sạch, giao người xử lý nếu chưa đạt",
+      "standard": "Kiểm tra cửa kính đã lau sạch, giao người xử lý nếu chưa đạt",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "08:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-01",
+        "sheet": "Danh mục checklist",
+        "row": 2,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "08:00",
+        "evidence": "Ảnh cửa kính + xác nhận",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Kiểm tra lau nhà, lau cửa, lối đi và sắp xếp xe",
+      "content": "Kiểm tra lau nhà, lau cửa, lối đi và sắp xếp xe",
+      "standard": "Kiểm tra lau nhà, lau cửa, lối đi và sắp xếp xe",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-02",
+        "sheet": "Danh mục checklist",
+        "row": 3,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Ảnh khu vực + xác nhận",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Kiểm tra tưới và chăm sóc cây đúng nhu cầu, không tưới máy móc",
+      "content": "Kiểm tra tưới và chăm sóc cây đúng nhu cầu, không tưới máy móc",
+      "standard": "Kiểm tra tưới và chăm sóc cây đúng nhu cầu, không tưới máy móc",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-03",
+        "sheet": "Danh mục checklist",
+        "row": 4,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "10:00",
+        "evidence": "Ảnh + ngoại lệ cần xử lý",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Kiểm tra nhân sự có mặt, phân công ca, duyệt kế hoạch 5 phút",
+      "content": "Kiểm tra nhân sự có mặt, phân công ca, duyệt kế hoạch 5 phút",
+      "standard": "Kiểm tra nhân sự có mặt, phân công ca, duyệt kế hoạch 5 phút",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-04",
+        "sheet": "Danh mục checklist",
+        "row": 5,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Danh sách ca và việc giao",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra chậu trưng bày, giá, chất lượng và hàng hư",
+      "content": "Kiểm tra chậu trưng bày, giá, chất lượng và hàng hư",
+      "standard": "Kiểm tra chậu trưng bày, giá, chất lượng và hàng hư",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "12:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-05",
+        "sheet": "Danh mục checklist",
+        "row": 6,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "12:00",
+        "evidence": "Danh sách lỗi/ảnh khi có",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu đơn tồn, khiếu nại và các việc chưa đóng",
+      "content": "Đối chiếu đơn tồn, khiếu nại và các việc chưa đóng",
+      "standard": "Đối chiếu đơn tồn, khiếu nại và các việc chưa đóng",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-06",
+        "sheet": "Danh mục checklist",
+        "row": 7,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Mã đơn, người xử lý, hạn",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Họp tuần, đánh giá nhân sự, kế hoạch doanh số và xử lý tồn đọng",
+      "content": "Họp tuần, đánh giá nhân sự, kế hoạch doanh số và xử lý tồn đọng",
+      "standard": "Họp tuần, đánh giá nhân sự, kế hoạch doanh số và xử lý tồn đọng",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "11:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-07",
+        "sheet": "Danh mục checklist",
+        "row": 8,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 11:00",
+        "evidence": "Biên bản + đầu việc",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm kê mẫu, đối chiếu hư hỏng và đánh giá văn hóa tiếp khách",
+      "content": "Kiểm kê mẫu, đối chiếu hư hỏng và đánh giá văn hóa tiếp khách",
+      "standard": "Kiểm kê mẫu, đối chiếu hư hỏng và đánh giá văn hóa tiếp khách",
+      "titles": [
+        "Cửa hàng trưởng"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        0
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-01-08",
+        "sheet": "Danh mục checklist",
+        "row": 9,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Chủ nhật 17:00",
+        "evidence": "Biên bản kiểm tra",
+        "reviewer": "Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra checklist mở cửa và kế hoạch 5 phút của các chi nhánh đã đến hạn",
+      "content": "Kiểm tra checklist mở cửa và kế hoạch 5 phút của các chi nhánh đã đến hạn",
+      "standard": "Kiểm tra checklist mở cửa và kế hoạch 5 phút của các chi nhánh đã đến hạn",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:30",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-01",
+        "sheet": "Danh mục checklist",
+        "row": 10,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:30",
+        "evidence": "Danh sách thiếu, mã báo cáo",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra lại checklist buổi sáng, ghi ngoại lệ từng chi nhánh",
+      "content": "Kiểm tra lại checklist buổi sáng, ghi ngoại lệ từng chi nhánh",
+      "standard": "Kiểm tra lại checklist buổi sáng, ghi ngoại lệ từng chi nhánh",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "11:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-02",
+        "sheet": "Danh mục checklist",
+        "row": 11,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "11:00",
+        "evidence": "Danh sách tồn và hạn xử lý",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu đặt hoa, nhận hàng thực tế, thiếu/thừa và phiếu nhập",
+      "content": "Đối chiếu đặt hoa, nhận hàng thực tế, thiếu/thừa và phiếu nhập",
+      "standard": "Đối chiếu đặt hoa, nhận hàng thực tế, thiếu/thừa và phiếu nhập",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "14:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-03",
+        "sheet": "Danh mục checklist",
+        "row": 12,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "14:00",
+        "evidence": "Phiếu NCC + mã phiếu KiotViet",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra chéo báo cáo bán hàng, shipper, kế toán và chất lượng cắm",
+      "content": "Kiểm tra chéo báo cáo bán hàng, shipper, kế toán và chất lượng cắm",
+      "standard": "Kiểm tra chéo báo cáo bán hàng, shipper, kế toán và chất lượng cắm",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "16:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-04",
+        "sheet": "Danh mục checklist",
+        "row": 13,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "16:00",
+        "evidence": "Mã lỗi + người phụ trách",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Tổng hợp việc quá hạn, sai lệch kho và vấn đề chưa đóng",
+      "content": "Tổng hợp việc quá hạn, sai lệch kho và vấn đề chưa đóng",
+      "standard": "Tổng hợp việc quá hạn, sai lệch kho và vấn đề chưa đóng",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:30",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-05",
+        "sheet": "Danh mục checklist",
+        "row": 14,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:30",
+        "evidence": "Bảng ngoại lệ theo chi nhánh",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra họp của cửa hàng trưởng, theo dõi cam kết tuần trước",
+      "content": "Kiểm tra họp của cửa hàng trưởng, theo dõi cam kết tuần trước",
+      "standard": "Kiểm tra họp của cửa hàng trưởng, theo dõi cam kết tuần trước",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "14:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-06",
+        "sheet": "Danh mục checklist",
+        "row": 15,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 14:00",
+        "evidence": "Biên bản và hạn mới",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu công nợ NCC, hủy cây, kiểm kho và văn hóa theo mẫu",
+      "content": "Đối chiếu công nợ NCC, hủy cây, kiểm kho và văn hóa theo mẫu",
+      "standard": "Đối chiếu công nợ NCC, hủy cây, kiểm kho và văn hóa theo mẫu",
+      "titles": [
+        "Giám sát nội bộ"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "16:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-02-07",
+        "sheet": "Danh mục checklist",
+        "row": 16,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 16:00",
+        "evidence": "Bảng đối chiếu + sai lệch",
+        "reviewer": "Anh Nam",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Phân công khách/tin nhắn, kiểm tra đơn chưa chốt từ hôm trước",
+      "content": "Phân công khách/tin nhắn, kiểm tra đơn chưa chốt từ hôm trước",
+      "standard": "Phân công khách/tin nhắn, kiểm tra đơn chưa chốt từ hôm trước",
+      "titles": [
+        "Quản lý bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-03-01",
+        "sheet": "Danh mục checklist",
+        "row": 17,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Danh sách khách tồn",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra phản hồi khách, giá bán, thông tin đơn và lịch giao",
+      "content": "Kiểm tra phản hồi khách, giá bán, thông tin đơn và lịch giao",
+      "standard": "Kiểm tra phản hồi khách, giá bán, thông tin đơn và lịch giao",
+      "titles": [
+        "Quản lý bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "11:30",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-03-02",
+        "sheet": "Danh mục checklist",
+        "row": 18,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "11:30",
+        "evidence": "Mã đơn lỗi/đang chờ",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Rà đơn chưa chuyển cắm/giao; phối hợp điều phối để tránh sót",
+      "content": "Rà đơn chưa chuyển cắm/giao; phối hợp điều phối để tránh sót",
+      "standard": "Rà đơn chưa chuyển cắm/giao; phối hợp điều phối để tránh sót",
+      "titles": [
+        "Quản lý bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "15:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-03-03",
+        "sheet": "Danh mục checklist",
+        "row": 19,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "15:00",
+        "evidence": "Danh sách đơn và người xử lý",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu doanh số, số đơn, khách chưa phản hồi và khiếu nại",
+      "content": "Đối chiếu doanh số, số đơn, khách chưa phản hồi và khiếu nại",
+      "standard": "Đối chiếu doanh số, số đơn, khách chưa phản hồi và khiếu nại",
+      "titles": [
+        "Quản lý bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-03-04",
+        "sheet": "Danh mục checklist",
+        "row": 20,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Số liệu KiotViet + ngoại lệ",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đánh giá doanh số, tỷ lệ chốt, hiệu quả từng nhân viên và kế hoạch tuần",
+      "content": "Đánh giá doanh số, tỷ lệ chốt, hiệu quả từng nhân viên và kế hoạch tuần",
+      "standard": "Đánh giá doanh số, tỷ lệ chốt, hiệu quả từng nhân viên và kế hoạch tuần",
+      "titles": [
+        "Quản lý bán hàng"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-03-05",
+        "sheet": "Danh mục checklist",
+        "row": 21,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 10:00",
+        "evidence": "Báo cáo tuần",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu hóa đơn, thanh toán và công nợ ngày trước",
+      "content": "Đối chiếu hóa đơn, thanh toán và công nợ ngày trước",
+      "standard": "Đối chiếu hóa đơn, thanh toán và công nợ ngày trước",
+      "titles": [
+        "Kế toán bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-04-01",
+        "sheet": "Danh mục checklist",
+        "row": 22,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "10:00",
+        "evidence": "Bảng chênh lệch + mã phiếu",
+        "reviewer": "Cửa hàng trưởng / Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu phiếu nhập, chuyển kho, hủy đã duyệt với báo cáo thực tế",
+      "content": "Đối chiếu phiếu nhập, chuyển kho, hủy đã duyệt với báo cáo thực tế",
+      "standard": "Đối chiếu phiếu nhập, chuyển kho, hủy đã duyệt với báo cáo thực tế",
+      "titles": [
+        "Kế toán bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "14:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-04-02",
+        "sheet": "Danh mục checklist",
+        "row": 23,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "14:00",
+        "evidence": "Mã chứng từ + ngoại lệ",
+        "reviewer": "Cửa hàng trưởng / Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Chốt thu chi, tiền mặt/chuyển khoản, đơn chưa thu đủ",
+      "content": "Chốt thu chi, tiền mặt/chuyển khoản, đơn chưa thu đủ",
+      "standard": "Chốt thu chi, tiền mặt/chuyển khoản, đơn chưa thu đủ",
+      "titles": [
+        "Kế toán bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-04-03",
+        "sheet": "Danh mục checklist",
+        "row": 24,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Bảng đối chiếu quỹ",
+        "reviewer": "Cửa hàng trưởng / Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Ghi nhận chứng từ thiếu và đề nghị bổ sung; không tự sửa trái quyền",
+      "content": "Ghi nhận chứng từ thiếu và đề nghị bổ sung; không tự sửa trái quyền",
+      "standard": "Ghi nhận chứng từ thiếu và đề nghị bổ sung; không tự sửa trái quyền",
+      "titles": [
+        "Kế toán bán hàng"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:30",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-04-04",
+        "sheet": "Danh mục checklist",
+        "row": 25,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:30",
+        "evidence": "Danh sách chứng từ thiếu",
+        "reviewer": "Cửa hàng trưởng / Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đối chiếu công nợ khách/NCC, KPI, tồn kho và chi phí tuần",
+      "content": "Đối chiếu công nợ khách/NCC, KPI, tồn kho và chi phí tuần",
+      "standard": "Đối chiếu công nợ khách/NCC, KPI, tồn kho và chi phí tuần",
+      "titles": [
+        "Kế toán bán hàng"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "12:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-04-05",
+        "sheet": "Danh mục checklist",
+        "row": 26,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 12:00",
+        "evidence": "Bảng công nợ + sai lệch",
+        "reviewer": "Cửa hàng trưởng / Giám sát nội bộ",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Phân tuyến, kiểm tra nhân sự, xe và đơn cần giao đúng giờ",
+      "content": "Phân tuyến, kiểm tra nhân sự, xe và đơn cần giao đúng giờ",
+      "standard": "Phân tuyến, kiểm tra nhân sự, xe và đơn cần giao đúng giờ",
+      "titles": [
+        "Trưởng nhóm shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-05-01",
+        "sheet": "Danh mục checklist",
+        "row": 27,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Danh sách phân đơn",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra các đơn đến hạn, xử lý đơn có nguy cơ trễ",
+      "content": "Kiểm tra các đơn đến hạn, xử lý đơn có nguy cơ trễ",
+      "standard": "Kiểm tra các đơn đến hạn, xử lý đơn có nguy cơ trễ",
+      "titles": [
+        "Trưởng nhóm shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "12:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-05-02",
+        "sheet": "Danh mục checklist",
+        "row": 28,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "12:00",
+        "evidence": "Mã đơn + phương án",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Rà soát đơn chưa giao, đơn đổi trả và khiếu nại",
+      "content": "Rà soát đơn chưa giao, đơn đổi trả và khiếu nại",
+      "standard": "Rà soát đơn chưa giao, đơn đổi trả và khiếu nại",
+      "titles": [
+        "Trưởng nhóm shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "16:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-05-03",
+        "sheet": "Danh mục checklist",
+        "row": 29,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "16:00",
+        "evidence": "Mã đơn + hạn xử lý",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Chốt đơn đã giao, tiền thu hộ và đơn chưa hoàn thành",
+      "content": "Chốt đơn đã giao, tiền thu hộ và đơn chưa hoàn thành",
+      "standard": "Chốt đơn đã giao, tiền thu hộ và đơn chưa hoàn thành",
+      "titles": [
+        "Trưởng nhóm shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-05-04",
+        "sheet": "Danh mục checklist",
+        "row": 30,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Bảng giao hàng/COD",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đánh giá số đơn, giao đúng giờ, lỗi và tình trạng phương tiện",
+      "content": "Đánh giá số đơn, giao đúng giờ, lỗi và tình trạng phương tiện",
+      "standard": "Đánh giá số đơn, giao đúng giờ, lỗi và tình trạng phương tiện",
+      "titles": [
+        "Trưởng nhóm shipper"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:30",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-05-05",
+        "sheet": "Danh mục checklist",
+        "row": 31,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 10:30",
+        "evidence": "Báo cáo shipper",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đọc và xử lý khách tồn, cập nhật kế hoạch 5 phút",
+      "content": "Đọc và xử lý khách tồn, cập nhật kế hoạch 5 phút",
+      "standard": "Đọc và xử lý khách tồn, cập nhật kế hoạch 5 phút",
+      "titles": [
+        "Nhân viên chốt đơn"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-06-01",
+        "sheet": "Danh mục checklist",
+        "row": 32,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Danh sách khách cần xử lý",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra khách, địa chỉ, mẫu, giá, giờ giao, lời chúc và thanh toán",
+      "content": "Kiểm tra khách, địa chỉ, mẫu, giá, giờ giao, lời chúc và thanh toán",
+      "standard": "Kiểm tra khách, địa chỉ, mẫu, giá, giờ giao, lời chúc và thanh toán",
+      "titles": [
+        "Nhân viên chốt đơn"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-06-02",
+        "sheet": "Danh mục checklist",
+        "row": 33,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo đơn",
+        "deadline": "Trước chuyển cắm/giao",
+        "evidence": "Mã đơn đủ thông tin",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Rà tin nhắn chưa trả lời, đơn chưa chốt và bàn giao việc tồn",
+      "content": "Rà tin nhắn chưa trả lời, đơn chưa chốt và bàn giao việc tồn",
+      "standard": "Rà tin nhắn chưa trả lời, đơn chưa chốt và bàn giao việc tồn",
+      "titles": [
+        "Nhân viên chốt đơn"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-06-03",
+        "sheet": "Danh mục checklist",
+        "row": 34,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Danh sách khách/đơn tồn",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Lập kế hoạch nội dung/quảng cáo và công việc hỗ trợ chốt đơn",
+      "content": "Lập kế hoạch nội dung/quảng cáo và công việc hỗ trợ chốt đơn",
+      "standard": "Lập kế hoạch nội dung/quảng cáo và công việc hỗ trợ chốt đơn",
+      "titles": [
+        "Marketing"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-07-01",
+        "sheet": "Danh mục checklist",
+        "row": 35,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Kế hoạch 5 phút",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra chi phí quảng cáo, khách tiềm năng và nội dung đã đăng",
+      "content": "Kiểm tra chi phí quảng cáo, khách tiềm năng và nội dung đã đăng",
+      "standard": "Kiểm tra chi phí quảng cáo, khách tiềm năng và nội dung đã đăng",
+      "titles": [
+        "Marketing"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-07-02",
+        "sheet": "Danh mục checklist",
+        "row": 36,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Số liệu + link nội dung",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Đánh giá hiệu quả quảng cáo, chi phí/khách và doanh số có thể quy nguồn",
+      "content": "Đánh giá hiệu quả quảng cáo, chi phí/khách và doanh số có thể quy nguồn",
+      "standard": "Đánh giá hiệu quả quảng cáo, chi phí/khách và doanh số có thể quy nguồn",
+      "titles": [
+        "Marketing"
+      ],
+      "cycle": "weekly",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-07-03",
+        "sheet": "Danh mục checklist",
+        "row": 37,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Tuần",
+        "deadline": "Thứ 2 10:00",
+        "evidence": "Báo cáo tuần",
+        "reviewer": "Quản lý bán hàng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra khu vực, dụng cụ, vật tư; tiếp nhận thứ tự đơn",
+      "content": "Kiểm tra khu vực, dụng cụ, vật tư; tiếp nhận thứ tự đơn",
+      "standard": "Kiểm tra khu vực, dụng cụ, vật tư; tiếp nhận thứ tự đơn",
+      "titles": [
+        "Thợ cắm hoa"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-08-01",
+        "sheet": "Danh mục checklist",
+        "row": 38,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Xác nhận khu vực và đơn",
+        "reviewer": "Kiểm tra chất lượng / Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Cắm theo mẫu, đủ cây, đúng màu, chắc chắn, sạch đẹp; sửa nếu chưa đạt",
+      "content": "Cắm theo mẫu, đủ cây, đúng màu, chắc chắn, sạch đẹp; sửa nếu chưa đạt",
+      "standard": "Cắm theo mẫu, đủ cây, đúng màu, chắc chắn, sạch đẹp; sửa nếu chưa đạt",
+      "titles": [
+        "Thợ cắm hoa"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-08-02",
+        "sheet": "Danh mục checklist",
+        "row": 39,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo đơn",
+        "deadline": "Trước bàn giao",
+        "evidence": "Mã đơn + ảnh chậu",
+        "reviewer": "Kiểm tra chất lượng / Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Chốt số cây đã cắm và việc tồn; thu dọn khu vực",
+      "content": "Chốt số cây đã cắm và việc tồn; thu dọn khu vực",
+      "standard": "Chốt số cây đã cắm và việc tồn; thu dọn khu vực",
+      "titles": [
+        "Thợ cắm hoa"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-08-03",
+        "sheet": "Danh mục checklist",
+        "row": 40,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Số cây + mã việc tồn",
+        "reviewer": "Kiểm tra chất lượng / Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Hỗ trợ tiếp khách và việc phụ theo phân công, không bỏ khách để chỉ cắm",
+      "content": "Hỗ trợ tiếp khách và việc phụ theo phân công, không bỏ khách để chỉ cắm",
+      "standard": "Hỗ trợ tiếp khách và việc phụ theo phân công, không bỏ khách để chỉ cắm",
+      "titles": [
+        "Thợ cắm hoa"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-08-04",
+        "sheet": "Danh mục checklist",
+        "row": 41,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Trong ca",
+        "deadline": "Khi được phân công",
+        "evidence": "Xác nhận quản lý khi có sự việc",
+        "reviewer": "Kiểm tra chất lượng / Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra form, số cây, màu, độ chắc, vệ sinh và yêu cầu khách",
+      "content": "Kiểm tra form, số cây, màu, độ chắc, vệ sinh và yêu cầu khách",
+      "standard": "Kiểm tra form, số cây, màu, độ chắc, vệ sinh và yêu cầu khách",
+      "titles": [
+        "Kiểm tra chất lượng cắm"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-09-01",
+        "sheet": "Danh mục checklist",
+        "row": 42,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo đơn",
+        "deadline": "Trước giao/trưng bày",
+        "evidence": "Mã đơn + kết quả đạt/sửa",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Yêu cầu sửa chậu lỗi, kiểm tra lại trước khi cho xuất",
+      "content": "Yêu cầu sửa chậu lỗi, kiểm tra lại trước khi cho xuất",
+      "standard": "Yêu cầu sửa chậu lỗi, kiểm tra lại trước khi cho xuất",
+      "titles": [
+        "Kiểm tra chất lượng cắm"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-09-02",
+        "sheet": "Danh mục checklist",
+        "row": 43,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo lỗi",
+        "deadline": "Trước bàn giao lại",
+        "evidence": "Ảnh lỗi và sau sửa",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Tổng hợp chậu đạt, chậu sửa và lỗi lặp lại theo thợ",
+      "content": "Tổng hợp chậu đạt, chậu sửa và lỗi lặp lại theo thợ",
+      "standard": "Tổng hợp chậu đạt, chậu sửa và lỗi lặp lại theo thợ",
+      "titles": [
+        "Kiểm tra chất lượng cắm"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-09-03",
+        "sheet": "Danh mục checklist",
+        "row": 44,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Danh sách mã đơn/lỗi",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Lau cửa kính theo khu vực được giao",
+      "content": "Lau cửa kính theo khu vực được giao",
+      "standard": "Lau cửa kính theo khu vực được giao",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "08:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-01",
+        "sheet": "Danh mục checklist",
+        "row": 45,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "08:00",
+        "evidence": "Ảnh cửa kính",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Lau nhà, lau cửa, sắp xếp xe theo phân công",
+      "content": "Lau nhà, lau cửa, sắp xếp xe theo phân công",
+      "standard": "Lau nhà, lau cửa, sắp xếp xe theo phân công",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-02",
+        "sheet": "Danh mục checklist",
+        "row": 46,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Ảnh khu vực",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Tưới/chăm sóc cây theo chỉ dẫn, báo cây bất thường",
+      "content": "Tưới/chăm sóc cây theo chỉ dẫn, báo cây bất thường",
+      "standard": "Tưới/chăm sóc cây theo chỉ dẫn, báo cây bất thường",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "10:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-03",
+        "sheet": "Danh mục checklist",
+        "row": 47,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "10:00",
+        "evidence": "Ảnh + danh sách bất thường",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đã quy định"
+      }
+    },
+    {
+      "name": "Đếm, kiểm tình trạng, phân loại và báo thiếu/thừa; chuyển người lập phiếu",
+      "content": "Đếm, kiểm tình trạng, phân loại và báo thiếu/thừa; chuyển người lập phiếu",
+      "standard": "Đếm, kiểm tình trạng, phân loại và báo thiếu/thừa; chuyển người lập phiếu",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-04",
+        "sheet": "Danh mục checklist",
+        "row": 48,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo lô",
+        "deadline": "Khi nhận hàng",
+        "evidence": "Ảnh phiếu và số lượng",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Cách ly cây hư, ghi mã/số lượng, chụp ảnh, chờ duyệt hủy",
+      "content": "Cách ly cây hư, ghi mã/số lượng, chụp ảnh, chờ duyệt hủy",
+      "standard": "Cách ly cây hư, ghi mã/số lượng, chụp ảnh, chờ duyệt hủy",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-05",
+        "sheet": "Danh mục checklist",
+        "row": 49,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo sự việc",
+        "deadline": "Khi phát hiện",
+        "evidence": "Ảnh + mã hàng + số lượng",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Thu dọn kho, bổ sung vật tư và bàn giao việc còn lại",
+      "content": "Thu dọn kho, bổ sung vật tư và bàn giao việc còn lại",
+      "standard": "Thu dọn kho, bổ sung vật tư và bàn giao việc còn lại",
+      "titles": [
+        "Nhân viên phụ việc / hậu cần"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-10-06",
+        "sheet": "Danh mục checklist",
+        "row": 50,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Xác nhận + ngoại lệ",
+        "reviewer": "Cửa hàng trưởng",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm tra phương tiện, nhận tuyến và đơn giao",
+      "content": "Kiểm tra phương tiện, nhận tuyến và đơn giao",
+      "standard": "Kiểm tra phương tiện, nhận tuyến và đơn giao",
+      "titles": [
+        "Shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "09:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-11-01",
+        "sheet": "Danh mục checklist",
+        "row": 51,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "09:00",
+        "evidence": "Danh sách đơn nhận",
+        "reviewer": "Trưởng nhóm shipper",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Kiểm đúng chậu, địa chỉ, người nhận, thời gian, tiền thu",
+      "content": "Kiểm đúng chậu, địa chỉ, người nhận, thời gian, tiền thu",
+      "standard": "Kiểm đúng chậu, địa chỉ, người nhận, thời gian, tiền thu",
+      "titles": [
+        "Shipper"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-11-02",
+        "sheet": "Danh mục checklist",
+        "row": 52,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo đơn",
+        "deadline": "Trước rời cửa hàng",
+        "evidence": "Mã đơn + xác nhận",
+        "reviewer": "Trưởng nhóm shipper",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Báo kết quả giao, ảnh khi được yêu cầu; báo ngay sự cố",
+      "content": "Báo kết quả giao, ảnh khi được yêu cầu; báo ngay sự cố",
+      "standard": "Báo kết quả giao, ảnh khi được yêu cầu; báo ngay sự cố",
+      "titles": [
+        "Shipper"
+      ],
+      "cycle": "once",
+      "manual_only": true,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "17:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-11-03",
+        "sheet": "Danh mục checklist",
+        "row": 53,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Theo đơn",
+        "deadline": "Ngay khi giao",
+        "evidence": "Mã đơn + giờ giao",
+        "reviewer": "Trưởng nhóm shipper",
+        "basis": "Đề xuất"
+      }
+    },
+    {
+      "name": "Bàn giao COD, đơn giao thất bại và chứng từ",
+      "content": "Bàn giao COD, đơn giao thất bại và chứng từ",
+      "standard": "Bàn giao COD, đơn giao thất bại và chứng từ",
+      "titles": [
+        "Shipper"
+      ],
+      "cycle": "daily",
+      "manual_only": false,
+      "weekdays": [
+        1
+      ],
+      "start_time": "00:00",
+      "due_time": "18:00",
+      "photo_required": false,
+      "approval_required": true,
+      "source": {
+        "code": "OW-11-04",
+        "sheet": "Danh mục checklist",
+        "row": 54,
+        "file_sha256": "420a291edc9fdc8c3d5b270232b6dac32fcabed58db8224ca021772721c133d7",
+        "cycle": "Ngày",
+        "deadline": "18:00",
+        "evidence": "Mã đơn + số tiền",
+        "reviewer": "Trưởng nhóm shipper",
+        "basis": "Đề xuất"
+      }
+    }
+  ],
+  "policy": "Import inactive. Owner must review deadlines, photo requirement, reviewer and assignments before activation. No employee names or UID are present in source."
+}

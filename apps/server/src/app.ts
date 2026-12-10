@@ -311,6 +311,7 @@ import { buildDeliveryReport } from "./orchid-delivery-report.js";
 import { buildOrchidQualityReport, orchidQualityWorkbook, saveOrchidQualityWorkbook } from "./orchid-quality-report.js";
 import { isMcpPublicPath, registerMcpServerRoutes } from "./mcp-server.js";
 import { registerKiotvietReadRoutes } from './kiotviet-read-routes.js';
+import { registerOrchidsWork } from './orchids-work-routes.js';
 import { registerBrowserRoutes } from "./browser-runtime.js";
 
 declare module "fastify" {
@@ -710,6 +711,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // public: UI, health; /ws tự xác thực; webhook có xác thực riêng
     if (
       path === "/" ||
+      path === "/work" ||
       path === "/healthz" ||
       path.startsWith("/brand/") || // logo/favicon trang đăng nhập
       path === "/ws" ||
@@ -787,6 +789,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerInboxRoutes(app, { db, dataDir: deps.config.dataDir });
   registerMcpServerRoutes(app, { db, dataDir: deps.config.dataDir, config: deps.config });
   registerKiotvietReadRoutes(app,db);
+  registerOrchidsWork(app,db,deps.config.dataDir);
 
   // Trình duyệt của agent: hồ sơ cookie, thử truy cập, phiên đang mở (ws_admin)
   registerBrowserRoutes(app, { db });

@@ -539,6 +539,7 @@ export const INDEX_HTML = `<!doctype html>
     { grp: "Tổng quan" },
     { id: "overview", icon: "📊", label: "Tổng quan" },
     { id: "chat", icon: "💬", label: "Chat" },
+    { id: "orchids-work", icon: "✅", label: "Quản trị công việc" },
     { id: "inbox", icon: "📥", label: "Inbox" },
     { grp: "Cấu hình" },
     { id: "agents", icon: "🤖", label: "Agents" },
@@ -580,6 +581,7 @@ export const INDEX_HTML = `<!doctype html>
     close.onclick = function () { closeMobileMenus(true); }; nav.appendChild(close);
     var cur = (location.hash.replace("#/", "") || (isMember() || isModerator() ? "chat" : "overview")).split("?")[0];
     if (isMember()) {
+      nav.appendChild(el("a", { href: "#/orchids-work", "class": cur === "orchids-work" ? "active" : "" }, "✅ <span>Quản trị công việc</span>"));
       // Thành viên: chỉ có trang Chat
       nav.appendChild(el("div", { "class": "grp" }, "Trợ lý AI"));
       nav.appendChild(el("a", { href: "#/chat", "class": cur === "inbox" ? "" : "active" }, "💬 <span>Chat</span>"));
@@ -588,7 +590,7 @@ export const INDEX_HTML = `<!doctype html>
     }
     if (isModerator()) {
       nav.appendChild(el("div", { "class": "grp" }, "Công việc"));
-      ["chat", "channels", "library", "contacts", "dlog", "stem-report", "quality-report", "delivery-report"].concat((state.inboxChannels || []).length ? ["inbox"] : []).forEach(function (id) {
+      ["chat", "orchids-work", "channels", "library", "contacts", "dlog", "stem-report", "quality-report", "delivery-report"].concat((state.inboxChannels || []).length ? ["inbox"] : []).forEach(function (id) {
         var n = NAV.find(function (item) { return item.id === id; });
         nav.appendChild(el("a", { href: "#/" + id, "class": (cur === id || (id === "dlog" && cur.indexOf("dlog-") === 0)) ? "active" : "" }, n.icon + " <span>" + (id === "channels" ? "Chờ duyệt" : n.label) + "</span>"));
       });
@@ -735,6 +737,7 @@ export const INDEX_HTML = `<!doctype html>
 
   // ===== Pages =====
   var PAGES = {};
+  PAGES["orchids-work"] = function () { location.href = "/work"; };
 
   // ===== DLOG =====
   function dlogTiles(parent, items) {
@@ -5970,8 +5973,8 @@ export const INDEX_HTML = `<!doctype html>
     renderNav();
     var id = location.hash.replace("#/", "") || (isMember() || isModerator() ? "chat" : "overview");
     var qi = id.indexOf("?"); state.routeQuery = qi >= 0 ? id.slice(qi + 1) : ""; if (qi >= 0) id = id.slice(0, qi);
-    if (isMember() && !(id === "inbox" && (state.inboxChannels || []).length)) id = "chat";
-    if (isModerator() && ["chat", "channels", "library", "contacts", "dlog", "dlog-cancel", "dlog-cancel-vung-tau", "dlog-cancel-duc-trong", "dlog-work", "stem-report", "quality-report", "delivery-report"].indexOf(id) < 0 && !(id === "inbox" && (state.inboxChannels || []).length)) id = "chat";
+    if (isMember() && id !== "orchids-work" && !(id === "inbox" && (state.inboxChannels || []).length)) id = "chat";
+    if (isModerator() && ["chat", "orchids-work", "channels", "library", "contacts", "dlog", "dlog-cancel", "dlog-cancel-vung-tau", "dlog-cancel-duc-trong", "dlog-work", "stem-report", "quality-report", "delivery-report"].indexOf(id) < 0 && !(id === "inbox" && (state.inboxChannels || []).length)) id = "chat";
     var n = null; for (var i = 0; i < NAV.length; i++) if (NAV[i].id === id) n = NAV[i];
     if (n && n.admin && !isAdmin()) id = "overview";
     var fn = PAGES[id] || PAGES.overview;

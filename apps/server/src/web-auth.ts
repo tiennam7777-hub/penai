@@ -200,6 +200,8 @@ const MEMBER_ALLOW: Array<{ methods: string[]; path: RegExp }> = [
 
 export function memberAllowed(method: string, path: string): boolean {
   const m = method.toUpperCase();
+  // This independent module rechecks active identity, module role and scope on every request.
+  if (['GET','POST','PUT'].includes(m) && /^\/v1\/orchids-work(?:\/|$)/.test(path)) return true;
   return MEMBER_ALLOW.some((r) => r.methods.includes(m) && r.path.test(path));
 }
 
