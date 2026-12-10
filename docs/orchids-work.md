@@ -6,6 +6,8 @@ Khảo sát từ commit `0d20de9c`: PenAI là Fastify/Node.js 24, PostgreSQL v�
 
 Module có trang `/work`, menu **Quản trị công việc**, API `/v1/orchids-work/*`, MCP `/mcp/orchids-work`, migration thêm các bảng `ow_*`. Không thay dữ liệu hoặc API Inbox, KiotViet, MISA, agent hay các nhóm báo cáo. Chỉ bổ sung đường dẫn module vào allowlist thành viên, và một OAuth resource độc lập vào máy chủ MCP.
 
+REST API của module chỉ nhận phiên web đã đăng nhập. API key dịch vụ cũ không tự có quyền đọc nhân sự/ảnh hoặc sửa công việc. Tích hợp ngoài dùng MCP OAuth riêng với quyền chỉ đọc được cấp rõ ràng.
+
 Mặc định: tự sinh việc **tắt**, nhắc Zalo **tắt**, không có nhân sự giả. Không giới hạn cố định 23 tài khoản hay ba chi nhánh. Các giới hạn 100 bản ghi/trang, 20 ảnh/loại/vòng, 5 MB/ảnh là giới hạn tải từng yêu cầu, không phải giới hạn nhân sự.
 
 ## Bắt đầu

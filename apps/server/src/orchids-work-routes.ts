@@ -15,6 +15,11 @@ export function registerOrchidsWork(app:FastifyInstance,db:Db,dataDir:string,wor
  const prefix='/v1/orchids-work';
  // Encapsulated errors never change legacy route handling.
  app.register(async mod=>{
+  // Existing service API keys do not silently gain access to personnel or photos.
+  // Humans use their own web sessions; external AI uses the dedicated OAuth MCP.
+  mod.addHook('preHandler',async(req,reply)=>{
+   if(req.authInfo?.kind!=='web')return reply.code(403).send({error:'WORK_WEB_SESSION_REQUIRED_USE_MCP_FOR_AI'});
+  });
   mod.setErrorHandler((e,_req,reply)=>{const err=e as Error;const message=err instanceof z.ZodError?err.issues.map(i=>i.path.join('.')+': '+i.message).join('; '):err.message;return reply.code(/ACCESS_DENIED|ACCOUNT_LOCKED/.test(message)?403:/NOT_FOUND/.test(message)?404:/CONFLICT/.test(message)?409:400).send({error:message.startsWith('WORK_')||err instanceof z.ZodError?message:'Không thể lưu dữ liệu. Kiểm tra các mã chi nhánh, nhân sự và lịch áp dụng.'});});
   const uuid=(p:unknown)=>z.object({id:z.string().uuid()}).parse(p).id;
   const owner=async(ctx:Parameters<typeof owActor>[1])=>owRequire(await owActor(db,ctx),['owner']);

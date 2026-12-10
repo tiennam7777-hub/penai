@@ -13,11 +13,13 @@ import seed from '../src/orchids-work-seed.json' with {type:'json'};
 import {owTick} from '../src/orchids-work-worker.js';
 let h:DbHandle,fx:TestFixtures,owner:WorkspaceContext,employee:WorkspaceContext,manager:WorkspaceContext,outsider:WorkspaceContext,branch:string,person:string,reviewer:string,template:string,task:string;
 let app:ReturnType<typeof Fastify>;
+let ownerCookie:string;
 const today=workDay();const data=TemplateData.parse({name:'Kiểm tra vệ sinh',standard:'Sạch, có ảnh rõ vị trí',cycle:'daily',photo_required:true});
 const generate=()=>owGenerateDay(h.db,owner,today,()=>({start:new Date(Date.now()-7200000),due:new Date(Date.now()+3600000)}));
 beforeAll(async()=>{
  await setupTestDatabase();fx=await createTestFixtures();h=createDb(TEST_APP_URL);owner={workspaceId:fx.wsA,userId:fx.userId,role:'ws_admin'};
  await adminQuery('INSERT INTO workspace_members(workspace_id,user_id,role) VALUES($1,$2,$3)',[fx.wsA,fx.userId,'ws_admin']);
+ ownerCookie='penai_session='+(await createWebSession(h.db,{userId:fx.userId,workspaceId:fx.wsA})).token;
  async function user(name:string){const id=(await adminQuery<{id:string}>('INSERT INTO users(email,name,password_hash) VALUES($1,$2,$3) RETURNING id',[name.toLowerCase()+'@test.local',name,hashPassword('Fixture-password-2026')]))[0]!.id;await adminQuery('INSERT INTO workspace_members(workspace_id,user_id,role) VALUES($1,$2,$3)',[fx.wsA,id,'member']);return {workspaceId:fx.wsA,userId:id,role:'member' as const};}
  employee=await user('Employee');manager=await user('Manager');outsider=await user('Other');
  branch=String((await owSaveBranch(h.db,owner,null,'Chi nhánh thử',true))!.id);
@@ -25,7 +27,7 @@ beforeAll(async()=>{
  person=(await owSavePerson(h.db,owner,null,{user_id:employee.userId,name:'Nhân viên thử',level:'employee',manager_id:reviewer,zalo_uid:'11',active:true,mcp_read:true,assignments:[{branch_id:branch,title:'Bán hàng'},{branch_id:branch,title:'Kho'}]})).id;
  const v=await owSaveTemplate(h.db,owner,null,{...data,person_ids:[person]},today);template=String(v!.template_id);
  await owSaveSettings(h.db,owner,{enabled:true,reminders_enabled:false,channel_id:null});
- app=Fastify();app.addHook('onRequest',async(req:FastifyRequest,reply:FastifyReply)=>{if(req.url==='/work'||isMcpPublicPath(req.url.split('?')[0]!))return;const a=await resolveRequestAuth(h.db,req);if(!a.ok)return reply.code(a.status).send({error:a.error});req.authCtx=a.auth.ctx;});
+ app=Fastify();app.addHook('onRequest',async(req:FastifyRequest,reply:FastifyReply)=>{if(req.url==='/work'||isMcpPublicPath(req.url.split('?')[0]!))return;const a=await resolveRequestAuth(h.db,req);if(!a.ok)return reply.code(a.status).send({error:a.error});req.authCtx=a.auth.ctx;req.authInfo=a.auth;});
  registerOrchidsWork(app,h.db,'.',false);registerMcpServerRoutes(app,{db:h.db,dataDir:'.',config:PenaiConfigSchema.parse({})});
  vi.stubEnv('PENAI_PUBLIC_URL','https://work.test');
 },120000);
@@ -83,7 +85,8 @@ describe('Orchids work real PostgreSQL, scopes and reporting lifecycle',()=>{
  it('checks image authorization at each read; blocks spoofed report timestamps and readonly MCP writes',async()=>{
   const d=await owTaskDetail(h.db,owner,task);const id=String(d.evidence[0]!.id);expect((await owEvidence(h.db,employee,id)).bytes).toBeInstanceOf(Buffer);
   await expect(owEvidence(h.db,outsider,id)).rejects.toThrow('WORK_ACCESS_DENIED');
-  const response=await app.inject({method:'POST',url:'/v1/orchids-work/tasks/'+task+'/actions',headers:{authorization:'Bearer '+fx.keys.aAdmin},payload:{action:'approve',revision:6,submitted_at:'2000-01-01'}});expect(response.statusCode).toBe(400);
+  const response=await app.inject({method:'POST',url:'/v1/orchids-work/tasks/'+task+'/actions',headers:{cookie:ownerCookie},payload:{action:'approve',revision:6,submitted_at:'2000-01-01'}});expect(response.statusCode).toBe(400);
+  expect((await app.inject({method:'GET',url:'/v1/orchids-work/meta',headers:{authorization:'Bearer '+fx.keys.aAdmin}})).statusCode).toBe(403);
   expect((await app.inject({method:'DELETE',url:'/v1/orchids-work/evidence/'+id,headers:{authorization:'Bearer '+fx.keys.aAdmin}})).statusCode).toBe(404);
   expect((await app.inject({method:'POST',url:WORK_RESOURCE,payload:{jsonrpc:'2.0',id:1,method:'tools/list'}})).statusCode).toBe(401);
   expect((await app.inject({method:'GET',url:'/.well-known/oauth-protected-resource'+WORK_RESOURCE})).json().scopes_supported).toEqual(['orchids-work:read']);
@@ -114,7 +117,7 @@ describe('Orchids work real PostgreSQL, scopes and reporting lifecycle',()=>{
   const sessions=await Promise.all(users.map(u=>createWebSession(h.db,{userId:u.id,workspaceId:fx.wsA})));
   const reads=await Promise.all(sessions.map(s=>app.inject({method:'GET',url:'/v1/orchids-work/meta',headers:{cookie:'penai_session='+s.token}})));
   expect(reads.every(r=>r.statusCode===200)).toBe(true);expect(new Set(reads.map(r=>r.json().actor.person.id)).size).toBe(23);expect(reads.every(r=>r.json().actor.level==='employee'&&r.json().people.length===1)).toBe(true);
-  const response=await app.inject({method:'GET',url:'/v1/orchids-work/export.xlsx',headers:{authorization:'Bearer '+fx.keys.aAdmin}});expect(response.statusCode).toBe(200);expect(response.rawPayload.subarray(0,2).toString()).toBe('PK');
+  const response=await app.inject({method:'GET',url:'/v1/orchids-work/export.xlsx',headers:{cookie:ownerCookie}});expect(response.statusCode).toBe(200);expect(response.rawPayload.subarray(0,2).toString()).toBe('PK');
   expect((await adminQuery('SELECT id FROM agents')).length).toBe(2);
  });
  it('imports all 53 source rows exactly once, inactive, with source provenance and no employees',async()=>{

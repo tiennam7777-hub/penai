@@ -19,7 +19,7 @@ export async function owActor(db:Db,ctx:WorkspaceContext,mcp=false):Promise<OwAc
   const p=(await tx.execute(sql`SELECT * FROM ow_people WHERE user_id=${ctx.userId}`)).rows[0] as OwPerson|undefined;
   if(p&&!p.active)fail('WORK_ACCOUNT_LOCKED');
   // Current membership, never a stale API-key role. Existing admins can bootstrap.
-  const level=p?.level??(identity.role==='ws_admin'?'owner':null);
+  const level=p?.level??(identity.role==='ws_admin'&&ctx.role==='ws_admin'?'owner':null);
   if(!level||mcp&&!p?.mcp_read)throw new Error('WORK_ACCESS_DENIED');
   return {person:p??null,level,mcp_read:!!p?.mcp_read};
  });
@@ -109,6 +109,7 @@ export async function owVersions(db:Db,ctx:WorkspaceContext,id:string){owRequire
 export async function owSaveException(db:Db,ctx:WorkspaceContext,data:Record<string,any>){
  owRequire(await owActor(db,ctx),['owner']);
  return withWorkspace(db,ctx,async tx=>{
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.workspaceId+':ow-exception:'+data.person_id}))`);
   if((await tx.execute(sql`SELECT id FROM ow_exceptions WHERE person_id=${data.person_id} AND (branch_id IS NULL OR ${data.branch_id}::uuid IS NULL OR branch_id=${data.branch_id}) AND from_date<=${data.to_date}::date AND to_date>=${data.from_date}::date`)).rows.length)fail('WORK_OVERLAPPING_EXCEPTION');
   const r=await tx.execute(sql`INSERT INTO ow_exceptions(workspace_id,person_id,branch_id,from_date,to_date,kind,substitute_id,start_time,due_time,reason,created_by) VALUES(${ctx.workspaceId},${data.person_id},${data.branch_id},${data.from_date},${data.to_date},${data.kind},${data.substitute_id},${data.start_time},${data.due_time},${data.reason},${ctx.userId}) RETURNING id`);
   // Same-day changes affect only still-open reports. Submitted and completed
@@ -273,6 +274,7 @@ export async function owImportSeed(db:Db,ctx:WorkspaceContext,branches:string[],
  owRequire(await owActor(db,ctx),['owner']);
  return withWorkspace(db,ctx,async tx=>{
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.workspaceId+':ow-seed'}))`);
+  await tx.execute(sql`INSERT INTO ow_settings(workspace_id) VALUES(${ctx.workspaceId}) ON CONFLICT DO NOTHING`);
   for(const name of branches)await tx.execute(sql`INSERT INTO ow_branches(workspace_id,name) SELECT ${ctx.workspaceId},${name} WHERE NOT EXISTS(SELECT 1 FROM ow_branches WHERE name=${name})`);
   let imported=0;
   for(const data of templates){
@@ -284,6 +286,12 @@ export async function owImportSeed(db:Db,ctx:WorkspaceContext,branches:string[],
   await event(tx,ctx,'seed.import',{count:imported,source:'Orchids_World_Checklist_V1.xlsx',sha256:templates[0]?.source.file_sha256});
   return {imported,unchanged:templates.length-imported,active:false};
  });
+}
+/** Deployment bootstrap: discover an existing active workspace admin; no new user or grant. */
+export async function owBootstrapOwner(db:Db,workspaceId:string):Promise<WorkspaceContext>{
+ const provisional:WorkspaceContext={workspaceId,userId:'00000000-0000-0000-0000-000000000000',role:'ws_admin'};
+ const row=await withWorkspace(db,provisional,async tx=>(await tx.execute(sql`SELECT m.user_id FROM workspace_members m JOIN users u ON u.id=m.user_id WHERE m.role='ws_admin' AND u.is_active ORDER BY m.created_at LIMIT 1`)).rows[0]);
+ if(!row)throw new Error('WORK_ACTIVE_WORKSPACE_ADMIN_REQUIRED');return {workspaceId,userId:String(row.user_id),role:'ws_admin'};
 }
 export async function owCreateManual(db:Db,ctx:WorkspaceContext,input:{template_id:string;person_id:string;branch_id:string;reviewer_id:string|null;reference:string;starts_at:string;due_at:string;work_date:string}){
  const a=await owActor(db,ctx);owRequire(a,['owner','supervisor','manager']);
