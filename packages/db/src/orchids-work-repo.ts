@@ -110,7 +110,7 @@ export async function owSaveException(db:Db,ctx:WorkspaceContext,data:Record<str
  owRequire(await owActor(db,ctx),['owner']);
  return withWorkspace(db,ctx,async tx=>{
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.workspaceId+':ow-exception:'+data.person_id}))`);
-  if((await tx.execute(sql`SELECT id FROM ow_exceptions WHERE person_id=${data.person_id} AND (branch_id IS NULL OR ${data.branch_id}::uuid IS NULL OR branch_id=${data.branch_id}) AND from_date<=${data.to_date}::date AND to_date>=${data.from_date}::date`)).rows.length)fail('WORK_OVERLAPPING_EXCEPTION');
+  if((await tx.execute(sql`SELECT x.id FROM ow_exceptions x WHERE person_id=${data.person_id} AND (branch_id IS NULL OR ${data.branch_id}::uuid IS NULL OR branch_id=${data.branch_id}) AND from_date<=${data.to_date}::date AND to_date>=${data.from_date}::date AND NOT EXISTS(SELECT 1 FROM ow_events e WHERE e.kind='exception.cancel' AND e.data->>'id'=x.id::text)`)).rows.length)fail('WORK_OVERLAPPING_EXCEPTION');
   const r=await tx.execute(sql`INSERT INTO ow_exceptions(workspace_id,person_id,branch_id,from_date,to_date,kind,substitute_id,start_time,due_time,reason,created_by) VALUES(${ctx.workspaceId},${data.person_id},${data.branch_id},${data.from_date},${data.to_date},${data.kind},${data.substitute_id},${data.start_time},${data.due_time},${data.reason},${ctx.userId}) RETURNING id`);
   // Same-day changes affect only still-open reports. Submitted and completed
   // reports remain intact. A substitute gets a new task, never somebody's photo.
@@ -134,14 +134,22 @@ export async function owSaveException(db:Db,ctx:WorkspaceContext,data:Record<str
   await event(tx,ctx,'exception.create',data);return r.rows[0];
  });
 }
-export async function owExceptions(db:Db,ctx:WorkspaceContext,after?:string,limit=100){const a=await owActor(db,ctx);owRequire(a,['owner','supervisor','manager']);return withWorkspace(db,ctx,async tx=>page((await tx.execute(sql`SELECT * FROM ow_exceptions e WHERE (${after??null}::uuid IS NULL OR e.id>${after??null}::uuid) AND (${a.level!=='manager'} OR e.person_id IN(SELECT id FROM ow_people WHERE manager_id=${a.person?.id??null}) OR e.person_id=${a.person?.id??null}) ORDER BY e.id LIMIT ${limit+1}`)).rows,limit));}
+export async function owExceptions(db:Db,ctx:WorkspaceContext,after?:string,limit=100){const a=await owActor(db,ctx);owRequire(a,['owner','supervisor','manager']);return withWorkspace(db,ctx,async tx=>page((await tx.execute(sql`SELECT e.*,EXISTS(SELECT 1 FROM ow_events c WHERE c.kind='exception.cancel' AND c.data->>'id'=e.id::text) AS cancelled FROM ow_exceptions e WHERE (${after??null}::uuid IS NULL OR e.id>${after??null}::uuid) AND (${a.level!=='manager'} OR e.person_id IN(SELECT id FROM ow_people WHERE manager_id=${a.person?.id??null}) OR e.person_id=${a.person?.id??null}) ORDER BY e.id LIMIT ${limit+1}`)).rows,limit));}
+export async function owCancelException(db:Db,ctx:WorkspaceContext,id:string,reason:string){
+ owRequire(await owActor(db,ctx),['owner']);
+ await withWorkspace(db,ctx,async tx=>{
+  const row=(await tx.execute(sql`SELECT id,person_id FROM ow_exceptions WHERE id=${id}`)).rows[0];if(!row)fail('WORK_NOT_FOUND');
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.workspaceId+':ow-exception:'+row!.person_id}))`);
+  if(!(await tx.execute(sql`SELECT id FROM ow_events WHERE kind='exception.cancel' AND data->>'id'=${id}`)).rows.length)await event(tx,ctx,'exception.cancel',{id,reason});
+ });return {success:true,existing_tasks_unchanged:true};
+}
 function filters(a:OwActor,q:OwQuery):SQL{return sql`${scope(a)} AND (${q.from??null}::date IS NULL OR t.work_date>=${q.from??null}::date) AND (${q.to??null}::date IS NULL OR t.work_date<=${q.to??null}::date)
  AND (${q.person_id??null}::uuid IS NULL OR t.person_id=${q.person_id??null}::uuid) AND (${q.branch_id??null}::uuid IS NULL OR t.branch_id=${q.branch_id??null}::uuid)
  AND (${q.title??null}::text IS NULL OR t.snapshot->'assigned_titles' ? ${q.title??null})
  AND (${q.status??null}::text IS NULL OR (${q.status==='overdue'} AND t.status IN('pending','in_progress','rework') AND t.due_at<now()) OR t.status=${q.status??null})
  AND (${q.late??null}::text IS NULL OR (t.ever_late OR t.status IN('pending','in_progress','rework') AND t.due_at<now())=${q.late==='true'})`;}
 export async function owTasks(db:Db,ctx:WorkspaceContext,q:OwQuery,mcp=false){
- const a=await owActor(db,ctx,mcp);return withWorkspace(db,ctx,async tx=>page((await tx.execute(sql`SELECT t.*,p.name AS person_name,b.name AS branch_name, (t.ever_late OR t.status IN('pending','in_progress','rework') AND t.due_at<now()) AS late FROM ow_tasks t JOIN ow_people p ON p.id=t.person_id JOIN ow_branches b ON b.id=t.branch_id WHERE ${filters(a,q)} AND (${q.after??null}::uuid IS NULL OR t.id>${q.after??null}::uuid) ORDER BY t.id LIMIT ${q.limit+1}`)).rows,q.limit));
+ const a=await owActor(db,ctx,mcp);return withWorkspace(db,ctx,async tx=>page((await tx.execute(sql`SELECT t.*,p.name AS person_name,b.name AS branch_name,rp.name AS reviewer_name, (t.ever_late OR t.status IN('pending','in_progress','rework') AND t.due_at<now()) AS late FROM ow_tasks t JOIN ow_people p ON p.id=t.person_id JOIN ow_branches b ON b.id=t.branch_id LEFT JOIN ow_people rp ON rp.id=t.reviewer_id WHERE ${filters(a,q)} AND (${q.after??null}::uuid IS NULL OR t.id>${q.after??null}::uuid) ORDER BY t.id LIMIT ${q.limit+1}`)).rows,q.limit));
 }
 export async function owTaskDetail(db:Db,ctx:WorkspaceContext,id:string,mcp=false){
  const a=await owActor(db,ctx,mcp);return withWorkspace(db,ctx,async tx=>{
@@ -167,7 +175,9 @@ export async function owDashboard(db:Db,ctx:WorkspaceContext,q:OwQuery,mcp=false
    sum((t.snapshot->>'weight')::numeric) FILTER(WHERE t.status='complete' AND NOT t.ever_late) AS on_time_weight
    FROM ow_tasks t JOIN ow_people p ON p.id=t.person_id JOIN ow_branches b ON b.id=t.branch_id WHERE ${filters(a,q)} GROUP BY t.person_id,t.branch_id,p.name,b.name ORDER BY b.name,p.name`)).rows;
   const sums:Record<string,number>={};for(const r of rows)for(const k of ['total','applicable','completed','on_time','overdue','unfinished','rework','unchecked','rework_rounds','reminders','weight','on_time_weight'])sums[k]=(sums[k]??0)+Number(r[k]??0);
-  return {totals:{...sums,on_time_rate:sums.applicable?sums.on_time!/sums.applicable:null,weighted_rate:sums.weight?sums.on_time_weight!/sums.weight:null},groups:rows,definition:'Mẫu số loại việc được miễn; đúng hạn = hoàn thành và chưa từng trễ. Thời gian duyệt không làm nhân viên trễ nếu đã báo cáo đúng hạn. KPI không tự điều chỉnh lương thưởng.'};
+  const branches:Record<string,Record<string,unknown>>={};
+  for(const r of rows){const key=String(r.branch_id);const b=branches[key]??={branch_id:r.branch_id,branch_name:r.branch_name};for(const k of Object.keys(sums))b[k]=Number(b[k]??0)+Number(r[k]??0);}
+  return {totals:{...sums,on_time_rate:sums.applicable?sums.on_time!/sums.applicable:null,weighted_rate:sums.weight?sums.on_time_weight!/sums.weight:null},groups:rows,branches:Object.values(branches),definition:'Mẫu số loại việc được miễn; đúng hạn = hoàn thành và chưa từng trễ. Thời gian duyệt không làm nhân viên trễ nếu đã báo cáo đúng hạn. KPI không tự điều chỉnh lương thưởng.'};
  });
 }
 export async function owAction(db:Db,ctx:WorkspaceContext,id:string,input:{action:string;revision:number;note?:string;due_at?:string}){
@@ -186,7 +196,7 @@ export async function owAction(db:Db,ctx:WorkspaceContext,id:string,input:{actio
     if(task.starts_at>now)fail('WORK_NOT_STARTED');
     const kind=task.round===0?'initial':'correction';
     if(task.snapshot.photo_required&&!(await tx.execute(sql`SELECT id FROM ow_evidence WHERE task_id=${id} AND round=${task.round} AND kind=${kind} LIMIT 1`)).rows.length)fail('WORK_PHOTO_REQUIRED');
-    submitted=now;status=task.snapshot.approval_required?'submitted':'complete';completed=status==='complete'?now:null;reviewDue=new Date(now.getTime()+Number(task.snapshot.review_minutes)*60000);break;
+    submitted=now;status=task.snapshot.approval_required?'submitted':'complete';completed=status==='complete'?now:null;reviewDue=task.snapshot.approval_required?new Date(now.getTime()+Number(task.snapshot.review_minutes)*60000):null;break;
    }
    case 'approve':if(!review||task.status!=='submitted')fail('WORK_INVALID_TRANSITION');status='complete';completed=now;break;
    case 'rework':if(!review||task.status!=='submitted'||!input.note?.trim()||!input.due_at||Date.parse(input.due_at)<=now.getTime())fail('WORK_REWORK_REASON_AND_FUTURE_DEADLINE_REQUIRED');status='rework';round++;due=new Date(input.due_at!);reviewDue=null;break;
@@ -230,7 +240,7 @@ export async function owGenerateDay(db:Db,ctx:WorkspaceContext,day:string,build:
     AND (${data.titles.length===0} OR a.title IN(SELECT jsonb_array_elements_text(${JSON.stringify(data.titles)}::jsonb))) GROUP BY a.person_id,a.branch_id`)).rows;
    for(const assignment of assignments){
     const original=String(assignment.person_id),branch=String(assignment.branch_id);
-    const exception=(await tx.execute(sql`SELECT * FROM ow_exceptions WHERE person_id=${original} AND (branch_id IS NULL OR branch_id=${branch}) AND from_date<=${day}::date AND to_date>=${day}::date ORDER BY created_at DESC LIMIT 1`)).rows[0];
+    const exception=(await tx.execute(sql`SELECT x.* FROM ow_exceptions x WHERE person_id=${original} AND (branch_id IS NULL OR branch_id=${branch}) AND from_date<=${day}::date AND to_date>=${day}::date AND NOT EXISTS(SELECT 1 FROM ow_events e WHERE e.kind='exception.cancel' AND e.data->>'id'=x.id::text) ORDER BY created_at DESC LIMIT 1`)).rows[0];
     let person=original,start=times.start,due=times.due,status='pending';
     if(exception?.kind==='substitute')person=String(exception.substitute_id);
     if(exception?.kind==='shift'){start=new Date(day+'T'+exception.start_time+':00+07:00');due=new Date(day+'T'+exception.due_time+':00+07:00');}

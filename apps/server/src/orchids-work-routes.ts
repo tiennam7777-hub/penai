@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
+import { logger } from '@penai/shared';
 import { owActor,owRequire,owMetadata,owSaveSettings,owSaveBranch,owSavePerson,owTemplates,owSaveTemplate,owTemplateActive,owVersions,
  owSaveException,owExceptions,owTasks,owTaskDetail,owDashboard,owAction,owAddEvidence,owEvidence,
  listWorkspaceUsers,createWorkspaceUser,findUserByEmail,listChannels,recordAudit,type Db } from '@penai/db';
-import { owImportSeed,owCreateManual } from '@penai/db';
+import { owImportSeed,owCreateManual,owCancelException } from '@penai/db';
 import seed from './orchids-work-seed.json' with {type:'json'};
 import { TemplateData,Day,TaskQuery,PersonInput,ExceptionInput,workDay } from './orchids-work-schema.js';
 import { startOwWorker } from './orchids-work-worker.js';
@@ -20,7 +21,9 @@ export function registerOrchidsWork(app:FastifyInstance,db:Db,dataDir:string,wor
   mod.addHook('preHandler',async(req,reply)=>{
    if(req.authInfo?.kind!=='web')return reply.code(403).send({error:'WORK_WEB_SESSION_REQUIRED_USE_MCP_FOR_AI'});
   });
-  mod.setErrorHandler((e,_req,reply)=>{const err=e as Error;const message=err instanceof z.ZodError?err.issues.map(i=>i.path.join('.')+': '+i.message).join('; '):err.message;return reply.code(/ACCESS_DENIED|ACCOUNT_LOCKED/.test(message)?403:/NOT_FOUND/.test(message)?404:/CONFLICT/.test(message)?409:400).send({error:message.startsWith('WORK_')||err instanceof z.ZodError?message:'Không thể lưu dữ liệu. Kiểm tra các mã chi nhánh, nhân sự và lịch áp dụng.'});});
+  mod.setErrorHandler((e,req,reply)=>{const err=e as Error&{cause?:{code?:string}};const message=err instanceof z.ZodError?err.issues.map(i=>i.path.join('.')+': '+i.message).join('; '):err.message;
+   if(!message.startsWith('WORK_')&&!(err instanceof z.ZodError))logger.error(`orchids_work.api method=${req.method} route=${req.routeOptions.url} user=${req.authCtx?.userId} code=${err.cause?.code??'INTERNAL'}`);
+   return reply.code(/ACCESS_DENIED|ACCOUNT_LOCKED/.test(message)?403:/NOT_FOUND/.test(message)?404:/CONFLICT/.test(message)?409:400).send({error:message.startsWith('WORK_')||err instanceof z.ZodError?message:'Không thể lưu dữ liệu. Kiểm tra các mã chi nhánh, nhân sự và lịch áp dụng.'});});
   const uuid=(p:unknown)=>z.object({id:z.string().uuid()}).parse(p).id;
   const owner=async(ctx:Parameters<typeof owActor>[1])=>owRequire(await owActor(db,ctx),['owner']);
   mod.get(prefix+'/meta',req=>owMetadata(db,req.authCtx));
@@ -49,6 +52,7 @@ export function registerOrchidsWork(app:FastifyInstance,db:Db,dataDir:string,wor
   mod.get(prefix+'/templates/:id/versions',async req=>({items:await owVersions(db,req.authCtx,uuid(req.params))}));
   mod.put(prefix+'/templates/:id/active',async req=>{await owTemplateActive(db,req.authCtx,uuid(req.params),z.object({active:z.boolean()}).strict().parse(req.body).active);return {success:true};});
   mod.get(prefix+'/exceptions',req=>{const q=paging.parse(req.query);return owExceptions(db,req.authCtx,q.after,q.limit);});
+  mod.post(prefix+'/exceptions/:id/cancel',req=>owCancelException(db,req.authCtx,uuid(req.params),z.object({reason:z.string().trim().min(1).max(2000)}).strict().parse(req.body).reason));
   mod.post(prefix+'/exceptions',async req=>{const b=ExceptionInput.parse(req.body);if(b.from_date<workDay())throw new Error('WORK_CANNOT_BACKDATE_EXCEPTION');return owSaveException(db,req.authCtx,b);});
   mod.get(prefix+'/tasks',req=>owTasks(db,req.authCtx,TaskQuery.parse(req.query)));
   mod.get(prefix+'/dashboard',req=>owDashboard(db,req.authCtx,TaskQuery.parse(req.query)));
@@ -68,7 +72,7 @@ export function registerOrchidsWork(app:FastifyInstance,db:Db,dataDir:string,wor
    const rows=[];let after:string|undefined;do{const p=await owTasks(db,req.authCtx,{...q,after,limit:100});rows.push(...p.items);after=p.next_after??undefined;if(rows.length>50000)throw new Error('WORK_EXPORT_TOO_LARGE_NARROW_DATE_FILTER');}while(after);
    const dashboard=await owDashboard(db,req.authCtx,q);
    return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition','attachment; filename="orchids-work.xlsx"').header('cache-control','no-store').send(buildXlsx([
-    {name:'Cong viec',rows:[['Mã việc','Ngày','Nhân viên','Chi nhánh','Công việc','Trạng thái','Đã trễ','Hạn hiện tại','Báo cáo','Hoàn thành','Vòng sửa','Trọng số'],...rows.map(t=>[String(t.id),String(t.work_date),String(t.person_name),String(t.branch_name),String((t.snapshot as Record<string,unknown>).name),String(t.status),t.late?'Có':'Không',new Date(String(t.due_at)),t.submitted_at?new Date(String(t.submitted_at)):null,t.completed_at?new Date(String(t.completed_at)):null,Number(t.round),Number((t.snapshot as Record<string,unknown>).weight)])]},
+    {name:'Cong viec',rows:[['Mã việc','Ngày','Nhân viên','Chi nhánh','Công việc','Trạng thái','Đã trễ','Hạn hiện tại','Báo cáo','Hoàn thành','Vòng sửa','Trọng số','Người kiểm tra','Hạn kiểm tra'],...rows.map(t=>[String(t.id),String(t.work_date),String(t.person_name),String(t.branch_name),String((t.snapshot as Record<string,unknown>).name),String(t.status),t.late?'Có':'Không',new Date(String(t.due_at)),t.submitted_at?new Date(String(t.submitted_at)):null,t.completed_at?new Date(String(t.completed_at)):null,Number(t.round),Number((t.snapshot as Record<string,unknown>).weight),String(t.reviewer_name??''),t.review_due_at?new Date(String(t.review_due_at)):null])]},
     {name:'KPI',rows:[['Nhân viên','Chi nhánh','Áp dụng','Hoàn thành','Đúng hạn','Quá hạn','Làm lại','Chờ duyệt','Số nhắc','Trọng số','Điểm đúng hạn'],...dashboard.groups.map(g=>[String(g.person_name),String(g.branch_name),Number(g.applicable),Number(g.completed),Number(g.on_time),Number(g.overdue),Number(g.rework),Number(g.unchecked),Number(g.reminders),Number(g.weight??0),Number(g.on_time_weight??0)])]},
     {name:'Dinh nghia',rows:[['Quy tắc'],[dashboard.definition],['Ảnh và lịch sử: mở chi tiết công việc trong PenAI theo mã. Không có đường dẫn ảnh công khai.']]},
    ]));

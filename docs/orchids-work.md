@@ -55,6 +55,8 @@ Trạng thái quá hạn được suy ra từ hạn và trạng thái mở; dấ
 
 Lịch nghỉ, nghỉ phép, đổi ca hoặc người làm thay có thể áp dụng từ hôm nay, không áp dụng ngược quá khứ. Lịch chồng lấn bị từ chối để tránh phân công mơ hồ. Trong ngày, việc đang mở được miễn có lý do, thay hạn ca hoặc tạo việc riêng cho người thay; giữ lịch sử và ảnh của người gốc. Việc đã báo cáo hoặc hoàn thành không bị thay đổi. Người làm thay nhận việc tại chi nhánh gốc; snapshot giữ người gốc và lý do.
 
+Có thể hủy lịch kèm lý do và tạo lịch thay thế. Việc đã sinh hoặc đã miễn giữ nguyên, không tự đảo lại lịch sử; nếu cần giao bổ sung, dùng công việc phát sinh. Lịch đã hủy và dấu hủy vẫn được lưu để đối chiếu.
+
 **Giao việc phát sinh** chọn mẫu đang áp dụng, người, chi nhánh, ngày/giờ thực tế và mã đơn/lô/sự việc. Khóa chống trùng gồm mẫu + người + chi nhánh + ngày + mã tham chiếu. Không tự lấy đơn KiotViet và không tự tạo/đổi chứng từ bên đó.
 
 Checklist được sinh theo ngày đến hiện tại. Bộ lọc tuần/tháng bao gồm các việc đã sinh trong kỳ; không phải dự báo mọi công việc tương lai. Không tự suy ca làm việc khi chưa có phân công hoặc lịch được khai báo.

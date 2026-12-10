@@ -18,7 +18,8 @@ export const TemplateData=z.object({
  reminder_minutes:z.array(z.number().int().min(0).max(43200)).length(4).default([0,60,120,180]),
  escalation:z.enum(['direct','supervisor']).default('direct'),weight:z.number().min(0).max(1000).default(1),
 }).strict().refine(v=>v.due_day_offset>0||v.due_time>=v.start_time,'Hạn phải sau giờ bắt đầu')
- .refine(v=>v.reminder_minutes.every((n,i)=>i===0||n>v.reminder_minutes[i-1]!),'Các mốc nhắc phải tăng dần');
+ .refine(v=>v.reminder_minutes.every((n,i)=>i===0||n>v.reminder_minutes[i-1]!),'Các mốc nhắc phải tăng dần')
+ .refine(v=>v.cycle!=='weekly'||v.weekdays.length>0,'Cần chọn ngày trong tuần');
 export type WorkTemplate=z.infer<typeof TemplateData>;
 export const TaskQuery=z.object({from:Day.optional(),to:Day.optional(),person_id:z.string().uuid().optional(),branch_id:z.string().uuid().optional(),
  title:z.string().max(120).optional(),status:z.enum(['pending','in_progress','submitted','rework','complete','overdue','exempt']).optional(),

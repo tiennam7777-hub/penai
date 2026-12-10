@@ -8,7 +8,7 @@ import {TemplateData,workDay,workInstant,WORK_RESOURCE} from '../../../apps/serv
 import {registerOrchidsWork} from '../../../apps/server/src/orchids-work-routes.js';
 import {registerMcpServerRoutes,isMcpPublicPath} from '../../../apps/server/src/mcp-server.js';
 import {resolveRequestAuth} from '../../../apps/server/src/web-auth.js';
-import {owImportSeed,owCreateManual,owTemplateActive,createWebSession} from '@penai/db';
+import {owImportSeed,owCreateManual,owTemplateActive,createWebSession,owCancelException} from '@penai/db';
 import seed from '../src/orchids-work-seed.json' with {type:'json'};
 import {owTick} from '../src/orchids-work-worker.js';
 let h:DbHandle,fx:TestFixtures,owner:WorkspaceContext,employee:WorkspaceContext,manager:WorkspaceContext,outsider:WorkspaceContext,branch:string,person:string,reviewer:string,template:string,task:string;
@@ -166,5 +166,12 @@ describe('Orchids work real PostgreSQL, scopes and reporting lifecycle',()=>{
   await owSaveException(h.db,owner,{person_id:person,branch_id:null,from_date:today,to_date:today,kind:'leave',substitute_id:null,start_time:null,due_time:null,reason:'Được duyệt nghỉ trong ngày'});
   const p=await owTasks(h.db,employee,{from:today,to:today,limit:100});expect(p.items.every(t=>t.status==='exempt'||t.status==='complete')).toBe(true);
   expect((await owTaskDetail(h.db,employee,task)).task).toMatchObject({status:'complete',ever_late:true});
+ });
+ it('cancels and replaces a future schedule while retaining an immutable cancellation event',async()=>{
+  const day=new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10);
+  const input={person_id:person,branch_id:null,from_date:day,to_date:day,kind:'leave',substitute_id:null,start_time:null,due_time:null,reason:'Lịch nghỉ thử'};
+  const a=await owSaveException(h.db,owner,input);await owCancelException(h.db,owner,String(a!.id),'Thay đổi lịch nghỉ');
+  await expect(owSaveException(h.db,owner,{...input,reason:'Lịch mới sau hủy'})).resolves.toBeDefined();
+  const rows=await adminQuery<{n:number}>("SELECT count(*)::int AS n FROM ow_events WHERE kind='exception.cancel'");expect(rows[0]!.n).toBe(1);
  });
 });
