@@ -144,7 +144,18 @@ describe('Orchids work real PostgreSQL, scopes and reporting lifecycle',()=>{
   await adminQuery("UPDATE ow_tasks SET due_at=now()-interval '61 minutes' WHERE id=$1",[id]);
   const failed=vi.fn(async()=>{throw Object.assign(new Error('fixture disconnected'),{code:'NOT_CONNECTED'});});await owTick(h.db,'.',failed);await owTick(h.db,'.',failed);expect(failed).toHaveBeenCalledTimes(1);
   const history=(await owTaskDetail(h.db,owner,id)).reminders;expect(history.find(r=>r.level===2)).toMatchObject({status:'failed',sent_at:null});
+  await adminQuery("UPDATE ow_tasks SET due_at=now()-interval '121 minutes' WHERE id=$1",[id]);
+  const timeout=vi.fn(async()=>{throw new Error('fixture timeout: platform may have accepted');});await owTick(h.db,'.',timeout);await owTick(h.db,'.',timeout);expect(timeout).toHaveBeenCalledTimes(1);
+  expect((await owTaskDetail(h.db,owner,id)).reminders.find(r=>r.level===3)).toMatchObject({status:'unknown',sent_at:null});
   await owAction(h.db,owner,id,{action:'exempt',revision:0,note:'Kết thúc bài thử nội bộ'});await owTick(h.db,'.',send);expect(send).toHaveBeenCalledTimes(1);
+ });
+ it('reminds the responsible reviewer separately without marking an on-time employee report late',async()=>{
+  const a=await owCreateManual(h.db,owner,{template_id:template,person_id:person,branch_id:branch,reviewer_id:reviewer,reference:'REVIEW-REMINDER',work_date:today,starts_at:new Date(Date.now()-3600000).toISOString(),due_at:new Date(Date.now()+3600000).toISOString()});const id=String(a.id);
+  await owAddEvidence(h.db,employee,id,'initial',0,'image/jpeg',Buffer.from('fixture'),'review-fixture');await owAction(h.db,employee,id,{action:'submit',revision:0});
+  await adminQuery("UPDATE ow_tasks SET review_due_at=now()-interval '1 minute' WHERE id=$1",[id]);
+  const send=vi.fn(async(_dir:string,_req:{threadId:string})=>({msgIds:['fixture-review-msg']}));await owTick(h.db,'.',send);expect(send).toHaveBeenCalledTimes(1);expect(send.mock.calls[0]![1]).toMatchObject({threadId:'22'});
+  expect((await owTaskDetail(h.db,owner,id)).reminders[0]).toMatchObject({phase:'review',status:'sent',recipient_id:reviewer});
+  await owAction(h.db,manager,id,{action:'approve',revision:1});expect((await owTaskDetail(h.db,owner,id)).task.ever_late).toBe(false);
  });
  it('completes OAuth PKCE, exposes only read tools and enforces live MCP scope revocation',async()=>{
   const origin='https://work.test',verifier='a'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url');
