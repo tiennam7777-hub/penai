@@ -6,7 +6,7 @@ export const INDEX_HTML = `<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>%%BRAND_NAME%%</title>
 <link rel="icon" href="%%BRAND_LOGO%%">
 <style>
@@ -300,6 +300,99 @@ export const INDEX_HTML = `<!doctype html>
   .ibx-compose textarea { flex: 1; resize: vertical; min-height: 42px; }
   @media (max-width: 1100px) { .ibx-chat { position:relative; } .ibx-details { position:absolute; z-index:5; right:0; top:0; bottom:0; width:min(330px,100%); box-shadow:-5px 0 18px rgba(0,0,0,.16); } }
   @media (max-width: 860px) { .ibx { flex-direction: column; height: auto; } .ibx-list { width: 100%; max-height: 300px; border-right: 0; border-bottom: 1px solid var(--border); } .ibx-msgs { min-height: 360px; } .ibx-msg { max-width: 90%; } }
+  /* One dashboard and the same controls on desktop and phone. */
+  body { height:100dvh; }
+  main { min-width:0; }
+  .header-account { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
+  .mobile-only, .nav-shade, .ibx-mobile-title { display:none; }
+  .ibx-toolbar-actions { display:contents; }
+  @media (max-width:860px) {
+    body.authed { overflow:hidden; height:var(--mobile-height,100dvh); }
+    header { position:relative; z-index:20; flex:none; min-height:60px; gap:8px; padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left)); }
+    header h1 { flex:1; min-width:0; }
+    header h1 span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    header .mobile-only { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; flex:none; }
+    .header-account { display:none; position:absolute; top:100%; right:8px; left:8px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 8px 24px #0003; flex-wrap:wrap; }
+    .account-open .header-account { display:flex; }
+    .header-account #wsinfo { flex-basis:100%; }
+    .header-account .grow { display:none; }
+    #who:not(:empty) { position:fixed; z-index:80; left:12px; right:12px; bottom:calc(14px + env(safe-area-inset-bottom)); padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 4px 18px #0003; }
+    nav.side { position:fixed; z-index:40; top:0; bottom:0; left:0; width:min(320px,calc(100vw - 54px)); padding:max(12px,env(safe-area-inset-top)) 8px max(12px,env(safe-area-inset-bottom)); transform:translateX(-100%); visibility:hidden; box-shadow:5px 0 24px #0003; }
+    .nav-open nav.side { transform:translateX(0); visibility:visible; }
+    .nav-open .nav-shade { display:block; position:fixed; inset:0; z-index:35; padding:0; border-radius:0; background:#0007; }
+    nav.side a { min-height:44px; }
+    nav.side .mobile-only { display:flex; margin:0 0 8px auto; align-items:center; justify-content:center; }
+    main { width:100%; padding:14px 12px max(12px,env(safe-area-inset-bottom)); scroll-padding-bottom:16px; }
+    .card { padding:12px; min-width:0; max-width:100%; overflow-x:auto; }
+    .row > * { max-width:100%; }
+    .row > input, .row > select, .row > textarea { min-width:0; }
+    .row > label { min-width:0 !important; }
+    button, button.sm, input:not([type=checkbox]):not([type=radio]):not([type=color]), select { min-height:44px; }
+    input, select, textarea { font-size:16px; max-width:100%; }
+    input[type=checkbox], input[type=radio] { width:20px; height:20px; flex:none; }
+    dialog { max-width:calc(100vw - 20px) !important; max-height:calc(100dvh - 24px) !important; overflow:auto; }
+    dialog .dialog-actions { flex-wrap:wrap; }
+    .lib-grid { grid-template-columns:minmax(0,1fr); }
+    .lib-grid > * { min-width:0; }
+    .lib-side { max-height:210px; }
+    .lib-name { overflow-wrap:anywhere; }
+    .stem-report .stem-scroll { max-width:100%; }
+    #chatWrap { height:calc(100dvh - 140px); min-height:0; }
+    .inbox-page { display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+    .inbox-page > .sub { display:none; }
+    .inbox-page > h2 { margin-bottom:8px; }
+    .ibx-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; flex:none; }
+    .ibx-toolbar #ibxCh { width:100%; max-width:100% !important; }
+    .ibx-toolbar #ibxSt { grid-column:1 / -1; grid-row:2; font-size:.76rem; }
+    .ibx-toolbar > .ibx-toolbar-space { display:none; }
+    .ibx-toolbar .mobile-only { display:block; grid-column:2; grid-row:1; }
+    .ibx-toolbar-actions { display:none; grid-column:1 / -1; flex-wrap:wrap; gap:6px; max-height:35dvh; overflow-y:auto; }
+    .ibx-toolbar.tools-open .ibx-toolbar-actions { display:flex; }
+    .ibx { flex:1; min-height:0; height:auto; border-radius:10px; }
+    .ibx-list { flex:1; width:100%; min-height:0; max-height:none; border:0; }
+    .ibx-list > .row { flex:none; }
+    .ibx-threads { min-height:0; overscroll-behavior:contain; }
+    .ibx-chat { display:none; min-height:0; height:100%; }
+    .ibx-chat-open > h2, .ibx-chat-open > .ibx-toolbar { display:none; }
+    .ibx-chat-open .ibx-list { display:none; }
+    .ibx-chat-open .ibx-chat { display:flex; }
+    .ibx-mobile-title { display:flex; align-items:center; gap:6px; width:100%; }
+    .ibx-mobile-title strong { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .ibx-mobile-title button { flex:none; }
+    .ibx-head { display:block; padding:6px 8px; max-height:45%; overflow-y:auto; flex:none; }
+    .ibx-head > .ibx-head-person, .ibx-head > .ibx-head-tags, .ibx-head > .row { display:none; }
+    .ibx-head-expanded > .ibx-head-person { display:block; min-width:0; overflow-wrap:anywhere; padding:8px 0; }
+    .ibx-head-expanded > .ibx-head-tags { display:flex; }
+    .ibx-head-expanded > .row { display:flex; }
+    .ibx-head-person button { margin:4px 3px 0 0; }
+    .ibx-head > .row > select { flex-basis:100%; }
+    .ibx-msgs { min-height:0; padding:10px; overscroll-behavior:contain; }
+    .ibx-msg { max-width:92%; }
+    .ibx-photo { max-width:100%; height:auto; }
+    .ibx-bubble { min-width:0; }
+    .ibx-details { width:100%; }
+    .ibx-compose { flex:none; padding:6px; padding-bottom:max(6px,env(safe-area-inset-bottom)); }
+    .ibx-compose .row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px; }
+    .ibx-compose textarea { grid-column:1 / -1; width:100%; min-width:0; min-height:48px; max-height:24dvh; resize:none; }
+    #ibxAttach { grid-column:1; }
+    #ibxDelegate { grid-column:2; }
+    #ibxSend { grid-column:3; }
+    .ibx-quick-suggestions { max-height:25dvh; }
+    .ibx-attach-preview { max-height:20dvh; overflow-y:auto; }
+    .ibx-reply-preview { max-height:15dvh; overflow-y:auto; }
+    .ibx-msg-actions { flex-wrap:wrap; }
+    .ibx-react { display:flex; position:static; margin:4px 0; max-width:100%; white-space:normal; flex-wrap:wrap; width:fit-content; }
+    .ibx-msg:hover .ibx-react, .ibx-msg:focus-within .ibx-react { display:flex; }
+    .ibx-react button { min-width:36px; }
+  }
+  @media (max-width:480px) {
+    .stem-report .stem-toolbar { grid-template-columns:minmax(0,1fr); }
+    .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (hover:none), (pointer:coarse) {
+    .ibx-react { display:flex; position:static; flex-wrap:wrap; white-space:normal; width:fit-content; margin:4px 0; max-width:100%; }
+    .ibx-react button { min-width:44px; min-height:44px; }
+  }
 </style>
 </head>
 <body>
@@ -323,16 +416,21 @@ export const INDEX_HTML = `<!doctype html>
   </div>
 </div>
 <header>
+  <button type="button" id="navToggle" class="ghost mobile-only" aria-label="Mở menu" aria-controls="nav" aria-expanded="false">☰</button>
   <h1><img class="brand-logo" src="%%BRAND_LOGO%%" alt=""><span style="color:var(--accent2)">%%BRAND_NAME%%</span></h1>
+  <div id="headerAccount" class="header-account">
   <span id="wsinfo" class="muted"></span>
   <span class="grow"></span>
-  <span id="who" class="muted"></span>
   <span id="userBadge" class="user-badge"></span>
   <button id="btnPass" class="ghost sm" title="Đổi mật khẩu">Đổi mật khẩu</button>
   <button id="btnLogout" class="ghost sm">Đăng xuất</button>
+  </div>
+  <span id="who" class="muted" role="status" aria-live="polite"></span>
+  <button type="button" id="accountToggle" class="ghost mobile-only" aria-label="Tài khoản" aria-controls="headerAccount" aria-expanded="false">👤</button>
 </header>
+<button type="button" id="navShade" class="nav-shade" aria-label="Đóng menu" tabindex="-1"></button>
 <div class="layout">
-  <nav class="side" id="nav"></nav>
+  <nav class="side" id="nav" aria-label="Điều hướng chính"></nav>
   <main id="main"><div class="muted">Đang tải…</div></main>
 </div>
 
@@ -361,6 +459,50 @@ export const INDEX_HTML = `<!doctype html>
   // Đăng nhập bằng cookie httpOnly (phiên web) — không còn giữ token trong localStorage.
   var state = { me: null, agents: [], sessionId: null };
   try { localStorage.removeItem("penai_key"); } catch (e) {}
+
+  var mobileLayout = window.matchMedia("(max-width: 860px)");
+  function closeMobileMenus(returnFocus) {
+    var wasNav = document.body.classList.contains("nav-open");
+    var wasAccount = document.body.classList.contains("account-open");
+    document.body.classList.remove("nav-open", "account-open");
+    $("#navToggle").setAttribute("aria-expanded", "false");
+    $("#accountToggle").setAttribute("aria-expanded", "false");
+    if (returnFocus && (wasNav || wasAccount)) $(wasNav ? "#navToggle" : "#accountToggle").focus();
+  }
+  $("#navToggle").onclick = function () {
+    var open = !document.body.classList.contains("nav-open"); closeMobileMenus(false);
+    if (open) {
+      document.body.classList.add("nav-open"); this.setAttribute("aria-expanded", "true");
+      var first = $("#nav a.active") || $("#nav a"); if (first) first.focus();
+    }
+  };
+  $("#accountToggle").onclick = function () {
+    var open = !document.body.classList.contains("account-open"); closeMobileMenus(false);
+    if (open) { document.body.classList.add("account-open"); this.setAttribute("aria-expanded", "true"); }
+  };
+  $("#navShade").onclick = function () { closeMobileMenus(true); };
+  $("#nav").addEventListener("click", function (e) { if (e.target.closest("a")) closeMobileMenus(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeMobileMenus(true);
+    if (e.key === "Tab" && document.body.classList.contains("nav-open")) {
+      var links = $("#nav").querySelectorAll("button, a"), first = links[0], last = links[links.length - 1];
+      if (first && (e.shiftKey && document.activeElement === first || !e.shiftKey && document.activeElement === last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
+      }
+    }
+  });
+  document.addEventListener("click", function (e) {
+    if (document.body.classList.contains("account-open") && !e.target.closest("header")) closeMobileMenus(false);
+  });
+  mobileLayout.addEventListener("change", function () { closeMobileMenus(false); });
+  function syncMobileViewport() {
+    if (mobileLayout.matches && window.visualViewport && window.visualViewport.scale === 1) {
+      document.documentElement.style.setProperty("--mobile-height", window.visualViewport.height + "px");
+    } else document.documentElement.style.removeProperty("--mobile-height");
+  }
+  window.addEventListener("resize", syncMobileViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", syncMobileViewport);
+  syncMobileViewport();
 
   function api(path, opts) {
     opts = opts || {};
@@ -434,6 +576,8 @@ export const INDEX_HTML = `<!doctype html>
   ];
   function renderNav() {
     var nav = $("#nav"); nav.innerHTML = "";
+    var close = el("button", { type:"button", "class":"ghost mobile-only", "aria-label":"Đóng menu" }, "✕ Đóng menu");
+    close.onclick = function () { closeMobileMenus(true); }; nav.appendChild(close);
     var cur = (location.hash.replace("#/", "") || (isMember() || isModerator() ? "chat" : "overview")).split("?")[0];
     if (isMember()) {
       // Thành viên: chỉ có trang Chat
@@ -463,7 +607,7 @@ export const INDEX_HTML = `<!doctype html>
 
   // ===== helpers =====
   function page(title, sub) {
-    var m = $("#main"); m.innerHTML = "";
+    var m = $("#main"); m.classList.remove("inbox-page", "ibx-chat-open"); m.innerHTML = "";
     m.appendChild(el("h2", { "class": "page" }, esc(title)));
     if (sub) m.appendChild(el("div", { "class": "sub" }, esc(sub)));
     return m;
@@ -4740,18 +4884,41 @@ export const INDEX_HTML = `<!doctype html>
 
   PAGES.inbox = function () {
     var m = page("Inbox", "Nhiều người cùng xem và trả lời khách trên Zalo, WhatsApp và Messenger Fanpage. Nhân viên trả lời thì AI tự tạm im trong hội thoại đó.");
+    m.classList.add("inbox-page");
     var S = { channels: [], canManage: false, afterHours: null, ch: null, threads: [], total: 0, tags: [], tag: "", quick: [], quickMatches: [], quickToken: null, quickIndex: 0, hidden: false, cur: null, msgs: [], filter: "", kind: "", imgs: [], loadingAttach: false, sending: false, file: null, reply: null, es: null, seq: 0, lastStaffSent: null,
       detailsOpen: false, detailsTab: "info", detailsCategory: "media", exploreRows: [], exploreNext: null, exploreSeq: 0, exploreQ: "", exploreSender: "", exploreDirection: "", exploreSenders: [], jumped: false,
-      mutualGroups: [], mutualIncomplete: false, mutualLoading: false, mutualError: "", mutualSeq: 0 };
-    var top = el("div", { "class": "row", style: "margin-bottom:10px" });
-    top.innerHTML = '<select id="ibxCh" style="max-width:260px"></select><span id="ibxSt" class="muted"></span><span style="flex:1"></span>' +
-      '<button class="ghost sm" id="ibxAfterHours" style="display:none" title="Bật cho Hot 1/4/6 khi nhân viên ra về; tắt khi vào ca. Trả lời DM mới kể cả khách chưa duyệt; giữ nguyên chat đã tắt AI riêng.">🌙 Bật trợ lý ngoài giờ</button><button class="ghost sm" id="ibxQuick">⚡ Tin nhắn nhanh</button><button class="ghost sm" id="ibxFriend" style="display:none">＋ Kết bạn</button><button class="ghost sm" id="ibxNew">＋ Nhắn tin mới</button><button class="ghost sm" id="ibxSync" style="display:none">🔄 Đồng bộ danh bạ</button><button class="ghost sm" id="ibxSet" style="display:none">⚙️ Cài đặt</button>';
+      mutualGroups: [], mutualIncomplete: false, mutualLoading: false, mutualError: "", mutualSeq: 0, mobileHeadOpen: false };
+    var top = el("div", { "class": "row ibx-toolbar", style: "margin-bottom:10px" });
+    top.innerHTML = '<select id="ibxCh" aria-label="Kênh Inbox" style="max-width:260px"></select><span id="ibxSt" class="muted"></span><span class="ibx-toolbar-space" style="flex:1"></span>' +
+      '<button type="button" id="ibxMore" class="ghost sm mobile-only" aria-controls="ibxToolbarActions" aria-expanded="false">⋯ Thêm</button><div id="ibxToolbarActions" class="ibx-toolbar-actions">' +
+      '<button class="ghost sm" id="ibxAfterHours" style="display:none" title="Bật cho Hot 1/4/6 khi nhân viên ra về; tắt khi vào ca. Trả lời DM mới kể cả khách chưa duyệt; giữ nguyên chat đã tắt AI riêng.">🌙 Bật trợ lý ngoài giờ</button><button class="ghost sm" id="ibxQuick">⚡ Tin nhắn nhanh</button><button class="ghost sm" id="ibxFriend" style="display:none">＋ Kết bạn</button><button class="ghost sm" id="ibxNew">＋ Nhắn tin mới</button><button class="ghost sm" id="ibxSync" style="display:none">🔄 Đồng bộ danh bạ</button><button class="ghost sm" id="ibxSet" style="display:none">⚙️ Cài đặt</button></div>';
     m.appendChild(top);
     var wrap = el("div", { "class": "ibx" });
     wrap.innerHTML = '<div class="ibx-list"><div class="row" style="padding:8px"><input id="ibxQ" placeholder="Tìm tên, uid, SĐT…"><select id="ibxKind" style="flex:0 0 auto;min-width:0"><option value="">Tất cả</option><option value="direct">Cá nhân</option><option value="group">Nhóm</option><option value="unread">Chưa đọc</option></select></div><div class="row" style="padding:0 8px 8px;gap:6px"><select id="ibxTag" style="flex:1;min-width:0"><option value="">Mọi nhãn Inbox</option></select><select id="ibxHidden" style="flex:0 0 auto;min-width:0" title="Xem hội thoại đang hiện hoặc đã ẩn"><option value="0">Đang hiện</option><option value="1">Đã ẩn</option></select></div><div id="ibxThreads" class="ibx-threads"></div></div>' +
       '<div class="ibx-chat"><div id="ibxHead" class="ibx-head muted">Chọn một hội thoại bên trái.</div><div class="ibx-main"><div id="ibxMsgs" class="ibx-msgs"></div><aside id="ibxDetails" class="ibx-details" style="display:none"><div class="ibx-details-top"><b>Thông tin hội thoại</b><button type="button" class="ghost sm" id="ibxDetailsClose" aria-label="Đóng thông tin">✕</button></div><div class="ibx-details-tabs"><button type="button" class="ghost sm" id="ibxProfileTab">Nhóm chung</button><button type="button" class="ghost sm" id="ibxInfoTab">Ảnh & tệp</button><button type="button" class="ghost sm" id="ibxSearchTab">🔎 Tìm tin</button></div><div id="ibxDetailsBody" class="ibx-details-body"></div></aside></div>' +
       '<div class="ibx-compose" id="ibxCompose" style="display:none"><div id="ibxReply"></div><div id="ibxImg"></div><div id="ibxQuickSuggestions" class="ibx-quick-suggestions"></div><div class="row" style="align-items:flex-end"><textarea id="ibxText" rows="2" placeholder="Nhập tin nhắn… (-ld: AI làm giúp; -lb: lên bill; -cn: bổ sung bill; -xhd: hóa đơn nháp MISA; -xuat: chưa bật; Enter để gửi)"></textarea><input type="file" id="ibxFile" multiple accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx" hidden><button class="ghost" id="ibxAttach" title="Chọn tối đa 6 ảnh hoặc một file Word, Excel, PDF">📎</button><button class="ghost" id="ibxDelegate" style="display:none" title="Lệnh nội bộ, không gửi -ld cho khách">AI làm giúp</button><button id="ibxSend">Gửi</button></div></div></div>';
     m.appendChild(wrap);
+    $("#ibxMore").onclick = function () {
+      var open = top.classList.toggle("tools-open"); this.setAttribute("aria-expanded", String(open));
+    };
+
+    // Switching phone panes only changes presentation; keep the composer, files and live connection.
+    function inboxThreadVisible() { return !mobileLayout.matches || m.classList.contains("ibx-chat-open"); }
+    function showInboxList() {
+      m.classList.remove("ibx-chat-open");
+      $("#ibxText").blur();
+      var active = $(".ibx-item.active", wrap); if (active) active.focus();
+    }
+    function showInboxThread() {
+      m.classList.add("ibx-chat-open");
+      top.classList.remove("tools-open"); $("#ibxMore").setAttribute("aria-expanded", "false");
+    }
+    function markInboxRead(t) {
+      if (!t.unreadCount) return;
+      api("/v1/inbox/" + S.ch + "/threads/" + encodeURIComponent(t.threadId) + "/read", { method:"POST", body:{} }).catch(function () {});
+      t.unreadCount = 0; if (S.cur && S.cur.threadId === t.threadId) S.cur.unreadCount = 0;
+      renderThreads();
+    }
 
     function stopEs() { if (S.es) { try { S.es.close(); } catch (e) {} S.es = null; } }
     state.pageCleanup = stopEs;
@@ -4885,12 +5052,13 @@ export const INDEX_HTML = `<!doctype html>
     }
     function inboxTagPills(t) { return (t.tags || []).map(function (tag) { var color = inboxTagColor(tag); return '<span class="ibx-tag" style="background-color:' + color + ';color:' + inboxTagTextColor(color) + '">' + esc(tag.name) + '</span>'; }).join(""); }
     function threadItem(t) {
-      var a = el("div", { "class": "ibx-item" + (S.cur && S.cur.threadId === t.threadId ? " active" : "") });
+      var a = el("div", { "class": "ibx-item" + (S.cur && S.cur.threadId === t.threadId ? " active" : ""), role:"button", tabindex:"0" });
       var displayName = t.profileName || t.contactAlias || t.name || t.threadId;
       a.innerHTML = '<div class="ibx-av' + (t.kind === "group" ? " grp" : "") + '">' + (t.avatar ? '<img src="' + esc(t.avatar) + '" referrerpolicy="no-referrer" alt="">' : ibxInitial(displayName)) + '</div>' +
         '<div class="ibx-mid"><div class="ibx-nm">' + (t.kind === "group" ? "👥 " : "") + esc(displayName) + " " + aiBadge(t) + '</div>' + (t.tags && t.tags.length ? '<div class="ibx-tags-row">' + inboxTagPills(t) + '</div>' : '') + (t.name && displayName !== t.name ? '<div class="ibx-last">Zalo: ' + esc(t.name) + '</div>' : '') + '<div class="ibx-last">' + esc(t.lastMessage || (t.isContact ? "(chưa có tin nhắn)" : "")) + "</div></div>" +
         '<div class="ibx-meta"><div>' + esc(ibxTime(t.lastMessageAt)) + "</div>" + (t.unreadCount ? '<span class="ibx-badge">' + t.unreadCount + "</span>" : "") + "</div>";
       a.onclick = function () { openThread(t); };
+      a.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openThread(t); } };
       return a;
     }
     function renderThreads() {
@@ -5102,17 +5270,23 @@ export const INDEX_HTML = `<!doctype html>
     }
     function renderHead() {
       var t = S.cur, h = $("#ibxHead");
-      if (!t) { h.innerHTML = "Chọn một hội thoại bên trái."; renderDetails(); return; }
+      if (!t) { m.classList.remove("ibx-chat-open"); h.innerHTML = "Chọn một hội thoại bên trái."; renderDetails(); return; }
       var paused = t.pausedUntil && new Date(t.pausedUntil).getTime() > Date.now();
       var recalled = t.recallWaitingForCustomer;
-      h.className = "ibx-head";
+      h.className = "ibx-head" + (S.mobileHeadOpen ? " ibx-head-expanded" : "");
       var displayName = t.profileName || t.contactAlias || t.name || t.threadId;
-      h.innerHTML = '<div class="ibx-head-person"><b>' + (t.kind === "group" ? "👥 " : "👤 ") + esc(displayName) + '</b> ' + (!t.virtual && t.kind === "direct" ? ' <button type="button" class="ghost sm" id="ibxEditTags">🏷 Gắn/bỏ nhãn</button> <button type="button" class="ghost sm" id="ibxCustomerNote">📝 Ghi chú' + (t.customerNote ? ' ✓' : '') + '</button>' : '') + (!t.virtual ? ' <button type="button" class="ghost sm" id="ibxHideThread">' + (t.hiddenInInbox ? "👁 Hiện lại" : "🙈 Ẩn trò chuyện") + '</button>' : '') + (t.name && displayName !== t.name ? '<div class="muted">Zalo: ' + esc(t.name) + '</div>' : '') + ' <span class="muted">' + (t.kind === "group" ? "nhóm" : "cá nhân") + " · uid <code>" + esc(t.threadId) + "</code>" + (t.phone ? " · " + esc(t.phone) : "") + "</span></div>" +
+      h.innerHTML = '<div class="ibx-mobile-title"><button type="button" class="ghost sm" id="ibxBack" aria-label="Về danh sách hội thoại">←</button><strong>' + esc(displayName) + '</strong><button type="button" class="ghost sm" id="ibxThreadOptions" aria-label="Tùy chọn hội thoại" aria-expanded="' + String(S.mobileHeadOpen) + '">⋯</button></div>' +
+        '<div class="ibx-head-person"><b>' + (t.kind === "group" ? "👥 " : "👤 ") + esc(displayName) + '</b> ' + (!t.virtual && t.kind === "direct" ? ' <button type="button" class="ghost sm" id="ibxEditTags">🏷 Gắn/bỏ nhãn</button> <button type="button" class="ghost sm" id="ibxCustomerNote">📝 Ghi chú' + (t.customerNote ? ' ✓' : '') + '</button>' : '') + (!t.virtual ? ' <button type="button" class="ghost sm" id="ibxHideThread">' + (t.hiddenInInbox ? "👁 Hiện lại" : "🙈 Ẩn trò chuyện") + '</button>' : '') + (t.name && displayName !== t.name ? '<div class="muted">Zalo: ' + esc(t.name) + '</div>' : '') + ' <span class="muted">' + (t.kind === "group" ? "nhóm" : "cá nhân") + " · uid <code>" + esc(t.threadId) + "</code>" + (t.phone ? " · " + esc(t.phone) : "") + "</span></div>" +
         (t.tags && t.tags.length ? '<div class="ibx-head-tags">' + inboxTagPills(t) + '</div>' : '') +
         '<div class="row" style="gap:6px">' + (t.virtual ? '<span class="muted">Hội thoại sẽ xuất hiện trong Inbox sau khi gửi tin đầu tiên.</span>' : '<button type="button" class="ghost sm" id="ibxDetailsToggle">' + (t.kind === "direct" && chInfo() && chInfo().kind === "zalo_personal" ? '👥 Nhóm chung & thông tin' : '📁 Ảnh, tệp & tìm tin') + '</button><span class="muted">AI trả lời:</span><select id="ibxAi" style="padding:3px 6px"><option value="auto">Theo cấu hình kênh</option><option value="off">Tắt cho hội thoại này</option></select>') +
         (paused ? '<span class="pill">⏸️ tạm dừng tới ' + esc(ibxTime(t.pausedUntil)) + '</span>' : "") +
         (recalled ? '<span class="pill">⏸️ chờ khách hỏi mới sau khi thu hồi tin AI</span>' : "") +
         (paused || recalled ? '<button class="ghost sm" id="ibxResume">Cho AI trả lời lại</button>' : "") + "</div>";
+      $("#ibxBack").onclick = showInboxList;
+      $("#ibxThreadOptions").onclick = function () {
+        S.mobileHeadOpen = !S.mobileHeadOpen; h.classList.toggle("ibx-head-expanded", S.mobileHeadOpen);
+        this.setAttribute("aria-expanded", String(S.mobileHeadOpen));
+      };
       var aiSelect = $("#ibxAi"); if (aiSelect) { aiSelect.value = t.aiMode || "auto"; aiSelect.onchange = function () { setAi({ mode: this.value }); }; }
       var tagButton = $("#ibxEditTags"); if (tagButton) tagButton.onclick = editInboxTags;
       var noteButton = $("#ibxCustomerNote"); if (noteButton) noteButton.onclick = editCustomerNote;
@@ -5365,6 +5539,10 @@ export const INDEX_HTML = `<!doctype html>
       }).catch(function (e) { toast(e.message, true); });
     }
     function openThread(t) {
+      if (mobileLayout.matches && !inboxThreadVisible() && S.cur && S.cur.threadId === t.threadId) {
+        showInboxThread(); markInboxRead(t); return;
+      }
+      showInboxThread(); S.mobileHeadOpen = false;
       S.cur = t; S.imgs = []; S.file = null; S.reply = null; S.jumped = false; S.exploreSeq++; S.exploreRows = []; S.exploreNext = null; S.exploreSenders = []; S.exploreQ = ""; S.exploreSender = ""; S.exploreDirection = "";
       S.mutualSeq++; S.mutualGroups = []; S.mutualIncomplete = false; S.mutualLoading = false; S.mutualError = "";
       if (!t.virtual && t.kind === "direct" && chInfo() && chInfo().kind === "zalo_personal") { S.detailsOpen = window.innerWidth > 1100; S.detailsTab = "profile"; }
@@ -5380,11 +5558,8 @@ export const INDEX_HTML = `<!doctype html>
         if (j.thread) { S.cur = j.thread; renderHead(); }
         S.msgs = j.messages || []; renderMsgs(false);
       }).catch(function (e) { $("#ibxMsgs").innerHTML = '<div class="err" style="padding:16px">' + esc(e.message) + "</div>"; });
-      if (t.unreadCount) {
-        api("/v1/inbox/" + S.ch + "/threads/" + encodeURIComponent(t.threadId) + "/read", { method: "POST", body: {} }).catch(function () {});
-        t.unreadCount = 0; renderThreads();
-      }
-      $("#ibxText").focus();
+      markInboxRead(t);
+      if (!mobileLayout.matches) $("#ibxText").focus();
     }
     function mergeThread(t) {
       var i; for (i = 0; i < S.threads.length; i++) if (S.threads[i].threadId === t.threadId) break;
@@ -5529,7 +5704,7 @@ export const INDEX_HTML = `<!doctype html>
             var box = $("#ibxMsgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
             box.appendChild(msgEl(d.message)); if (atBottom || d.message.direction === "out") box.scrollTop = box.scrollHeight;
           }
-          if (d.message.direction === "in" && document.visibilityState === "visible") { api("/v1/inbox/" + S.ch + "/threads/" + encodeURIComponent(d.thread.threadId) + "/read", { method: "POST", body: {} }).catch(function () {}); d.thread.unreadCount = 0; }
+          if (d.message.direction === "in" && document.visibilityState === "visible" && inboxThreadVisible()) { api("/v1/inbox/" + S.ch + "/threads/" + encodeURIComponent(d.thread.threadId) + "/read", { method: "POST", body: {} }).catch(function () {}); d.thread.unreadCount = 0; }
           if (!d.thread.tags || !d.thread.tags.length) d.thread.tags = S.cur.tags || [];
           if (!d.thread.profileName) d.thread.profileName = S.cur.profileName || "";
           S.cur = d.thread; renderHead();
@@ -5790,6 +5965,7 @@ export const INDEX_HTML = `<!doctype html>
   function refreshAgents() { return api("/v1/agents").then(function (j) { state.agents = j.agents; }).catch(function () {}); }
   function route() {
     if (!state.me) { showLogin(); return; }
+    closeMobileMenus(false);
     if (state.pageCleanup) { try { state.pageCleanup(); } catch (e) {} state.pageCleanup = null; }
     renderNav();
     var id = location.hash.replace("#/", "") || (isMember() || isModerator() ? "chat" : "overview");
@@ -5805,6 +5981,7 @@ export const INDEX_HTML = `<!doctype html>
 
   // ===== Đăng nhập / phiên (0024) =====
   function showLogin(msg) {
+    closeMobileMenus(false);
     state.me = null; state.agents = []; state.sessionId = null;
     document.body.classList.remove("authed");
     var v = $("#loginView"); v.hidden = false;
