@@ -144,7 +144,7 @@ describe('Orchids work real PostgreSQL, scopes and reporting lifecycle',()=>{
   await adminQuery("UPDATE ow_tasks SET due_at=now()-interval '61 minutes' WHERE id=$1",[id]);
   const failed=vi.fn(async()=>{throw Object.assign(new Error('fixture disconnected'),{code:'NOT_CONNECTED'});});await owTick(h.db,'.',failed);await owTick(h.db,'.',failed);expect(failed).toHaveBeenCalledTimes(1);
   const history=(await owTaskDetail(h.db,owner,id)).reminders;expect(history.find(r=>r.level===2)).toMatchObject({status:'failed',sent_at:null});
-  await adminQuery("UPDATE ow_tasks SET due_at=now()-interval '121 minutes' WHERE id=$1",[id]);
+  await adminQuery("UPDATE ow_tasks SET starts_at=now()-interval '3 hours',due_at=now()-interval '121 minutes' WHERE id=$1",[id]);
   const timeout=vi.fn(async()=>{throw new Error('fixture timeout: platform may have accepted');});await owTick(h.db,'.',timeout);await owTick(h.db,'.',timeout);expect(timeout).toHaveBeenCalledTimes(1);
   expect((await owTaskDetail(h.db,owner,id)).reminders.find(r=>r.level===3)).toMatchObject({status:'unknown',sent_at:null});
   await owAction(h.db,owner,id,{action:'exempt',revision:0,note:'Kết thúc bài thử nội bộ'});await owTick(h.db,'.',send);expect(send).toHaveBeenCalledTimes(1);
