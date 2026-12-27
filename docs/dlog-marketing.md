@@ -1,5 +1,9 @@
 # DLOG AI Marketing — pilot 27/12/2026
 
+**Cập nhật 18:55 +07:** Sau cập nhật và đồng bộ danh bạ, đã xác minh đúng nhóm `Đặt Hoa DLOG - Orchids World`, 8 thành viên, qua `Trợ Lý Sửa Ảnh / Nội Bộ Orchids World`: channel `d75ea0f7-7cac-434f-9d70-4efc62ca919d`, thread `4028699200352753137`. Mã ghim riêng trong repository DLOG; không đổi năm nguồn DLOG Báo Cáo. Route `/v1/dlog/source` và `/v1/dlog/source-media/:id` chỉ quản trị web, kiểm tra lại tên/thành viên/kênh đang bật, trả ảnh lưu thuộc đúng nhóm và giới hạn đường dẫn bằng realpath. Thiếu nguồn trả lỗi; `source_complete=false` luôn giữ vì chưa chứng minh lịch sử đầy đủ. Có 14 ảnh gốc từ Tiến Nam được lưu trong Inbox lúc 18:35. Chưa có bằng chứng sender UID anh Duy hoặc lịch xuất/số lượng từ anh Duy. Hot 1/4/6 và Nội Bộ listener ready sau cập nhật; Hot 3 báo đăng nhập thất bại, cần QR của chủ tài khoản. Connector Zalo Hot 1 vẫn Internal error.
+
+Bộ ảnh bàn giao cục bộ: `server/dlog-assets-20261227/` (ngoài Git), 14 ảnh gốc gồm logo và 13 ảnh vườn. Imagegen tích hợp đã chỉnh 13 ảnh, tạo ảnh bìa từ ảnh nhà vườn; logo giữ nguyên SHA-256. Gallery `DUYET-ANH.html` có gốc/đã chỉnh. Ba bài mẫu `BAI-VIET-CHO-DUYET.md` viết sau chỉnh ảnh, tất cả chưa duyệt/chưa đăng. Chưa tự nhập bản chỉnh vào kho DLOG, chưa có job chỉnh nền tự động. Mục "chưa có ảnh" bên dưới là trạng thái khảo sát ban đầu, đã được cập nhật bởi đoạn này.
+
 Trang riêng `/dlog`, API `/v1/dlog/*`. Dùng phiên đăng nhập web PenAI, chỉ quản trị workspace đang hoạt động. Không cấp quyền mới cho API key, MCP, agent hay các nhóm báo cáo cũ. Bảng mới `dm_items`, `dm_media`, `dm_events` có RLS; media và sự kiện không được sửa/xóa bởi role ứng dụng. Không sửa dữ liệu vận hành Orchids World.
 
 ## Đã triển khai trong mã

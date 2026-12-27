@@ -1,5 +1,5 @@
 import {beforeAll,afterAll,it,expect} from 'vitest';
-import {createDb,dmSave,dmList,dmAction,dmPutMedia,type DbHandle} from '@penai/db';
+import {createDb,dmSave,dmList,dmAction,dmPutMedia,dmSource,dmSourceFile,type DbHandle} from '@penai/db';
 import type {WorkspaceContext} from '@penai/shared';
 import {setupTestDatabase,createTestFixtures,TEST_APP_URL,adminQuery} from '../../../packages/db/src/testing.js';
 let h:DbHandle,a:WorkspaceContext,b:WorkspaceContext;
@@ -27,4 +27,16 @@ it('serializes concurrent ad approvals against monthly cap and never activates a
  expect(outcomes.filter(o=>o.status==='fulfilled')).toHaveLength(1);
  const approved=(await dmList(h.db,a,'ad')).items.find(i=>i.status==='approved')!;
  await expect(dmAction(h.db,a,String(approved.id),1,'manual')).rejects.toThrow('DLOG_AD_ACTIVATION_DISABLED');
+});
+it('reads only the pinned source and fails closed when membership or name changes',async()=>{
+ await expect(dmSource(h.db,a)).rejects.toThrow('DLOG_SOURCE_UNAVAILABLE_OR_CHANGED');
+ const ch='d75ea0f7-7cac-434f-9d70-4efc62ca919d',th='4028699200352753137';
+ await adminQuery("INSERT INTO channels(id,workspace_id,agent_id,kind,name,token_encrypted,config,enabled) VALUES($1,$2,(SELECT id FROM agents WHERE workspace_id=$2 LIMIT 1),'zalo_personal','Source test','fixture','{}',true)",[ch,a.workspaceId]);
+ await adminQuery("INSERT INTO inbox_threads(workspace_id,channel_id,thread_id,kind,name,is_contact) VALUES($1,$2,$3,'group','Đặt Hoa DLOG - Orchids World',true)",[a.workspaceId,ch,th]);
+ for(const t of [th,'unapproved-group'])await adminQuery("INSERT INTO inbox_messages(workspace_id,channel_id,thread_id,msg_id,direction,source,sender_id,sender_name,content_type,text,sent_at) VALUES($1,$2,$3,$3,'in','peer','duy','Anh Duy','text',$3,now())",[a.workspaceId,ch,t]);
+ const result=await dmSource(h.db,a);expect(result.items).toHaveLength(1);expect(result.items[0]!.text).toBe(th);expect(result.source_complete).toBe(false);
+ await expect(dmSource(h.db,b)).rejects.toThrow('DLOG_SOURCE_UNAVAILABLE_OR_CHANGED');
+ expect(await dmSourceFile(h.db,a,0)).toBeUndefined();
+ await adminQuery('UPDATE inbox_threads SET is_contact=false WHERE channel_id=$1 AND thread_id=$2',[ch,th]);
+ await expect(dmSource(h.db,a)).rejects.toThrow('DLOG_SOURCE_UNAVAILABLE_OR_CHANGED');
 });

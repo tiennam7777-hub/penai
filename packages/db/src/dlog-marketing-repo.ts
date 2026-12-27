@@ -3,6 +3,10 @@ import type { WorkspaceContext } from '@penai/shared';
 import type { Db } from './client.js';
 import { withWorkspace } from './context.js';
 type Item={id:string;kind:string;data:Record<string,any>;revision:number;status:string;approved_snapshot:unknown};
+// Single source pin verified from live membership on 2026-12-27; never expand the report collections.
+const sourceChannel='d75ea0f7-7cac-434f-9d70-4efc62ca919d';
+const sourceThread='4028699200352753137';
+async function sourceReady(tx:Db){return !!(await tx.execute(sql`SELECT t.id FROM inbox_threads t JOIN channels c ON c.id=t.channel_id WHERE t.channel_id=${sourceChannel} AND t.thread_id=${sourceThread} AND t.kind='group' AND t.name='Đặt Hoa DLOG - Orchids World' AND t.is_contact AND c.enabled AND c.kind='zalo_personal'`)).rows[0];}
 async function actor(tx:Db,ctx:WorkspaceContext){
  const r=(await tx.execute(sql`SELECT m.role,u.is_active FROM workspace_members m JOIN users u ON u.id=m.user_id WHERE m.user_id=${ctx.userId}`)).rows[0];
  if(ctx.role!=='ws_admin'||r?.role!=='ws_admin'||!r.is_active)throw new Error('DLOG_ACCESS_DENIED');
@@ -72,10 +76,19 @@ export async function dmPutMedia(db:Db,ctx:WorkspaceContext,mime:string,bytes:Bu
 export async function dmGetMedia(db:Db,ctx:WorkspaceContext,id:string){return withWorkspace(db,ctx,async tx=>{await actor(tx,ctx);return (await tx.execute(sql`SELECT mime,bytes FROM dm_media WHERE id=${id}`)).rows[0];});}
 export async function dmReport(db:Db,ctx:WorkspaceContext){return withWorkspace(db,ctx,async tx=>{
  await actor(tx,ctx);
- return {target_plants:85000,monthly_budget_vnd:4500000,ad_activation_enabled:false,automatic_publishing_enabled:false,source_status:'NOT_CONFIGURED',
+ return {target_plants:85000,monthly_budget_vnd:4500000,ad_activation_enabled:false,automatic_publishing_enabled:false,source_status:await sourceReady(tx)?'PINNED_ARCHIVE_ONLY':'SOURCE_UNAVAILABLE_OR_CHANGED',
  queue:(await tx.execute(sql`SELECT id,data->>'title' AS title,status,data->>'due_at' AS due_at FROM dm_items WHERE kind='post' AND status IN ('draft','approved','manual') AND (data->>'due_at')::timestamptz<=now() ORDER BY data->>'due_at' LIMIT 100`)).rows,
  funnel:(await tx.execute(sql`SELECT data->>'stage' AS stage,count(*)::int AS leads,sum((data->>'quantity')::bigint) AS quantity,sum((data->>'revenue')::bigint) AS revenue FROM dm_items WHERE kind='lead' GROUP BY data->>'stage'`)).rows,
  sources:(await tx.execute(sql`SELECT data->>'source' AS source,count(*)::int AS leads,count(*) FILTER(WHERE data->>'stage'='ordered')::int AS orders,sum(CASE WHEN data->>'stage'='ordered' THEN (data->>'revenue')::bigint ELSE 0 END) AS revenue FROM dm_items WHERE kind='lead' GROUP BY data->>'source'`)).rows,
  ad_reservations:(await tx.execute(sql`SELECT data->>'month' AS month,sum((data->>'amount')::bigint) AS reserved FROM dm_items WHERE kind='ad' AND status='approved' GROUP BY data->>'month'`)).rows,
  events:(await tx.execute(sql`SELECT id,item_id,action,details,created_at FROM dm_events ORDER BY created_at DESC,id LIMIT 100`)).rows};
+});}
+export async function dmSource(db:Db,ctx:WorkspaceContext,after=0){return withWorkspace(db,ctx,async tx=>{
+ await actor(tx,ctx);if(!await sourceReady(tx))throw new Error('DLOG_SOURCE_UNAVAILABLE_OR_CHANGED');
+ const rows=(await tx.execute(sql`SELECT id,msg_id,sender_id,sender_name,content_type,text,sent_at,(media->>'localPath' IS NOT NULL) AS file_archived FROM inbox_messages WHERE channel_id=${sourceChannel} AND thread_id=${sourceThread} AND direction='in' AND id>${after} ORDER BY id LIMIT 101`)).rows;
+ return {name:'Đặt Hoa DLOG - Orchids World',source_complete:false,items:rows.slice(0,100),next_after:rows.length>100?Number(rows[99]!.id):null};
+});}
+export async function dmSourceFile(db:Db,ctx:WorkspaceContext,id:number){return withWorkspace(db,ctx,async tx=>{
+ await actor(tx,ctx);if(!await sourceReady(tx))throw new Error('DLOG_SOURCE_UNAVAILABLE_OR_CHANGED');
+ return (await tx.execute(sql`SELECT content_type,media->>'localPath' AS path FROM inbox_messages WHERE id=${id} AND channel_id=${sourceChannel} AND thread_id=${sourceThread} AND direction='in' AND content_type IN ('photo','video')`)).rows[0];
 });}

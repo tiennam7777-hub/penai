@@ -791,7 +791,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerInboxRoutes(app, { db, dataDir: deps.config.dataDir });
   registerMcpServerRoutes(app, { db, dataDir: deps.config.dataDir, config: deps.config });
   registerKiotvietReadRoutes(app,db);
-  registerDlogMarketing(app,db);
+  registerDlogMarketing(app,db,deps.config.dataDir);
   registerOrchidsWork(app,db,deps.config.dataDir);
 
   // Trình duyệt của agent: hồ sơ cookie, thử truy cập, phiên đang mở (ws_admin)
