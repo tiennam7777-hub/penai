@@ -1,0 +1,30 @@
+import {beforeAll,afterAll,it,expect} from 'vitest';
+import {createDb,dmSave,dmList,dmAction,dmPutMedia,type DbHandle} from '@penai/db';
+import type {WorkspaceContext} from '@penai/shared';
+import {setupTestDatabase,createTestFixtures,TEST_APP_URL,adminQuery} from '../../../packages/db/src/testing.js';
+let h:DbHandle,a:WorkspaceContext,b:WorkspaceContext;
+beforeAll(async()=>{await setupTestDatabase();const f=await createTestFixtures();h=createDb(TEST_APP_URL);a={workspaceId:f.wsA,userId:f.userId,role:'ws_admin'};b={...a,workspaceId:f.wsB};for(const ws of [f.wsA,f.wsB])await adminQuery('INSERT INTO workspace_members(workspace_id,user_id,role) VALUES($1,$2,$3)',[ws,f.userId,'ws_admin']);},120000);
+afterAll(async()=>{await h?.close();});
+it('enforces RLS, current membership and blocks internal assets',async()=>{
+ const m=await dmPutMedia(h.db,a,'image/jpeg',Buffer.from([255,216,255,0]),'fixture-sha');
+ const asset=(await dmSave(h.db,a,'asset',{title:'Nội bộ',source:'mẫu',media_id:m.id,clearance:'internal'},String(m.id))).id!;
+ const p=(await dmSave(h.db,a,'post',{title:'Bài thử',text:'Không đăng thật',channel:'DLOG',assets:[asset],due_at:'2027-01-01T08:00:00+07:00',mode:'fanpage',public_info_confirmed:true},'sample-post')).id!;
+ expect((await dmList(h.db,b,'post')).items).toHaveLength(0);
+ await expect(dmAction(h.db,b,p,0,'approve')).rejects.toThrow('DLOG_NOT_FOUND');
+ await expect(dmAction(h.db,a,p,0,'approve')).rejects.toThrow('DLOG_ASSET_NOT_PUBLIC');
+ await expect(dmList(h.db,{...a,role:'operator'},'post')).rejects.toThrow('DLOG_ACCESS_DENIED');
+ await dmSave(h.db,a,'asset',{title:'Công khai',source:'mẫu',media_id:m.id,clearance:'public',permission_evidence:'Fixture permission'},String(m.id),asset,0);
+ await dmAction(h.db,a,p,0,'approve');
+ const approved=(await dmList(h.db,a,'post')).items[0]!;expect(approved.approved_snapshot).toBeTruthy();
+ await expect(dmAction(h.db,a,p,0,'approve')).rejects.toThrow('DLOG_CONFLICT_REFRESH');
+ await dmSave(h.db,a,'post',{...(approved.data as object),text:'Bản sửa phải duyệt lại'},p,p,1);
+ expect((await dmList(h.db,a,'post')).items[0]!.status).toBe('draft');
+ expect((await dmList(h.db,a,'post')).items[0]!.approved_snapshot).toBeNull();
+});
+it('serializes concurrent ad approvals against monthly cap and never activates ads',async()=>{
+ const ids=await Promise.all(['one','two'].map(k=>dmSave(h.db,a,'ad',{title:k,month:'2027-01',amount:3000000,channel:'DLOG'},k)));
+ const outcomes=await Promise.allSettled(ids.map(r=>dmAction(h.db,a,r.id!,0,'approve')));
+ expect(outcomes.filter(o=>o.status==='fulfilled')).toHaveLength(1);
+ const approved=(await dmList(h.db,a,'ad')).items.find(i=>i.status==='approved')!;
+ await expect(dmAction(h.db,a,String(approved.id),1,'manual')).rejects.toThrow('DLOG_AD_ACTIVATION_DISABLED');
+});

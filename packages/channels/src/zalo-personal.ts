@@ -1570,6 +1570,9 @@ export class ZaloPersonalChannel implements Channel {
         try {
           const url = trustedZaloMediaUrl(described.media.url);
           if (url && (!described.media.size || described.media.size <= INBOX_FILE_MAX_BYTES)) {
+            // CDN can expose a valid URL before the upload body is available.
+            // Retry only empty responses; retain redirect and size checks on every try.
+            for (let attempt = 0; attempt < 3; attempt++) {
             let current = url;
             let response: Response | undefined;
             for (let redirect = 0; redirect < 4; redirect++) {
@@ -1596,12 +1599,17 @@ export class ZaloPersonalChannel implements Channel {
               if (total > INBOX_FILE_MAX_BYTES) throw new Error("file vượt 50 MB");
               chunks.push(part);
             }
-            if (!total) throw new Error("CDN trả file rỗng");
+            if (!total) {
+              if (attempt < 2) { await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 500)); continue; }
+              throw new Error("CDN trả file rỗng");
+            }
             const mime = (response.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
             const ext = String(described.media.name || "").match(/\.([a-z0-9]{1,8})$/i)?.[1]
               || ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4" } as Record<string, string>)[mime]
               || (described.contentType === "photo" ? "jpg" : described.contentType === "video" ? "mp4" : "bin");
             described.media.localPath = await this.deps.saveInboxFile(Buffer.concat(chunks), ext);
+            break;
+            }
           }
         } catch (error) {
           logger.warn(`zalo.inbox_file_save_fail: ${errorMessage(error)}`);
