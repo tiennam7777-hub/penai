@@ -23,6 +23,19 @@ export async function claimKiotVietOrderDraft(
   return result.rows[0]?.id ? String(result.rows[0].id) : null;
 }
 
+/** Internal lookup only. A recent slip alone never proves the florist was notified. */
+export async function recentOrchidSlipRecorded(
+  db: Db, ctx: WorkspaceContext, channelId: string, threadId: string, since: Date,
+): Promise<boolean> {
+  const result = await withWorkspace(db, ctx, (tx) => tx.execute(sql`
+    SELECT status, kiot_order_id, kiot_order_code FROM kiotviet_order_drafts
+    WHERE workspace_id = ${ctx.workspaceId} AND source_channel_id = ${channelId}
+      AND source_thread_id = ${threadId} AND created_at >= ${since}
+    ORDER BY created_at DESC, id DESC LIMIT 1`));
+  const row = result.rows[0];
+  return row?.status === "sent" && !!row.kiot_order_id && !!String(row.kiot_order_code ?? "").trim();
+}
+
 /** Customer follow-ups must not create another slip for a recent live order. */
 export async function hasKiotVietOrderSince(
   db: Db, ctx: WorkspaceContext, channelId: string, threadId: string, since: Date,

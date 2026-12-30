@@ -1,5 +1,6 @@
 export * from "./client.js";
 export * from "./context.js";
+export * from "./orchid-followups.js";
 export * from "./schema.js";
 export * from "./repos.js";
 export * from "./channels-repo.js";

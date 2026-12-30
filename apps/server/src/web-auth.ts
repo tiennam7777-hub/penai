@@ -181,6 +181,7 @@ const MEMBER_ALLOW: Array<{ methods: string[]; path: RegExp }> = [
   { methods: ["GET"], path: /^\/v1\/(?:zalo-)?inbox\/(channels|events)$/ },
   { methods: ["GET", "PUT"], path: /^\/v1\/inbox\/orchid-after-hours$/ },
   { methods: ["GET"], path: /^\/v1\/(?:zalo-)?inbox\/[0-9a-f-]{36}\/(threads|find-phone|friend-search|file)$/ },
+  { methods: ["GET","POST"], path: /^\/v1\/inbox\/[0-9a-f-]{36}\/orchid-followups$/ },
   // Mẫu dùng chung workspace; route tiếp tục kiểm tra quyền trực kênh.
   { methods: ["GET", "POST"], path: /^\/v1\/(?:zalo-)?inbox\/[0-9a-f-]{36}\/quick-replies$/ },
   { methods: ["PUT", "DELETE"], path: /^\/v1\/(?:zalo-)?inbox\/[0-9a-f-]{36}\/quick-replies\/[0-9a-f-]{36}$/ },

@@ -11,6 +11,9 @@
  * Cấu hình theo kênh (channels.config): `inbox` (mặc định true — lưu nội dung),
  * `inbox_pause_minutes` (mặc định 30, 0 = không tạm dừng).
  */
+import { countOrchidFollowups, changeOrchidFollowup, listOrchidFollowups, queueOrchidFollowup } from "@penai/db";
+import { orchidPhotoApprovalNote } from "./orchid-order-reply.js";
+import { orchidFollowItem } from "./orchid-followup.js";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
@@ -90,7 +93,8 @@ import {
   type ZaloSendSource,
 } from "@penai/channels";
 import { channelHandlers, runOrchidKiotStaffCommand, runOrchidMisaStaffCommand, runOrchidStaffDelegation } from "./channels-runtime.js";
-import { expectsCurrentColorPhotos, latestDelegableStaffRow, promisedPotStemCount, ORCHID_SALES_AGENT_ID, ORCHID_SALES_CHANNEL_IDS } from "./orchid-staff-delegation.js";
+import { currentOrchidColorFiles } from "./orchid-photo-direct-commands.js";
+import { wantsCurrentColorAlbum, expectsCurrentColorPhotos, latestDelegableStaffRow, promisedPotStemCount, ORCHID_SALES_AGENT_ID, ORCHID_SALES_CHANNEL_IDS } from "./orchid-staff-delegation.js";
 import { readPhotoAcknowledgement } from "./photo-burst.js";
 import { inboxZaloQuote, type InboxZaloQuote } from "./inbox-quote.js";
 import { stemCountForPhoto } from "./orchid-photo-count.js";
@@ -284,12 +288,12 @@ export function inboxHooks(
     saveInboxFile: async (buf: Buffer, ext: string) =>
       saveOutboundImage(dataDir, ch.workspaceId, ch.id, { buf, ext: ext.replace(/[^a-z0-9]/gi, "").slice(0, 8) || "bin" }),
     ...(ORCHID_SALES_CHANNEL_IDS.has(ch.id) ? {
-      onSelfCommand: async (threadId: string, command: "-ld" | "-lb" | "-cn" | "-xhd" | "-xuat") => {
+      onSelfCommand: async (threadId: string, command: "-ld" | "-lb" | "-cn" | "-xhd" | "-xuat", peerKind: "direct" | "group", sentAt: number) => {
         try {
           if (command === "-ld") {
             // Tin hứa gửi từ điện thoại được listener lưu chậm hơn bản dội Zalo một chút.
             await new Promise((resolve) => setTimeout(resolve, 1_700));
-            await delegateOrchidStaffPromise(db, ctx, dataDir, ch.id, threadId);
+            await delegateOrchidStaffPromise(db, ctx, dataDir, ch.id, threadId, undefined, { peerKind, sentAt });
           } else if (command === "-xhd" || command === "-xuat") {
             await runOrchidMisaStaffCommand(ch.id, threadId, command);
           } else {
@@ -333,6 +337,12 @@ export function inboxHooks(
         }
         const saved = await recordInboxMessage(db, ctx, ch.id, toInput(entry), { pauseMinutes: st.pauseMinutes });
         if (!saved) return;
+        if (ORCHID_SALES_CHANNEL_IDS.has(ch.id) && entry.peerKind === "direct" && entry.direction === "in" &&
+            entry.source === "zalo" && !entry.meta?.removed) {
+          const item = orchidFollowItem(entry.text, entry.msgId, entry.sentAt);
+          if (item) await queueOrchidFollowup(db, ctx, ch.id, entry.threadId, item)
+            .catch(() => logger.error({ channelId: ch.id, threadId: entry.threadId }, "Không lưu được việc cần báo lại"));
+        }
         broadcast(ch.workspaceId, ch.id, "message", {
           channelId: ch.id,
           thread: saved.thread,
@@ -777,8 +787,8 @@ export function isPlatformRejected(err: unknown): boolean {
 }
 
 export async function sendInbox(dataDir: string, req: InboxSendRequest): Promise<{ msgIds: string[] }> {
-  if (req.peerKind === "direct" && ORCHID_SALES_CHANNEL_IDS.has(req.channelId) &&
-      /^-(?:ld|lb|cn)$/i.test(req.text?.trim() ?? "")) {
+  if (ORCHID_SALES_CHANNEL_IDS.has(req.channelId) &&
+      /^(?:[-/]ld|-(?:lb|cn|xhd|xuat))$/i.test(req.text?.trim() ?? "")) {
     throw new Error("Lệnh nội bộ phải chạy trong Inbox; không gửi nguyên mã cho khách");
   }
   const runtime = inboxRuntime(req.channelId);
@@ -821,21 +831,23 @@ function delegationError(statusCode: number, message: string): Error & { statusC
 /** Dùng chung cho lệnh nội bộ Inbox và lệnh điện thoại đã thu hồi thành công. */
 export async function delegateOrchidStaffPromise(
   db: Db, ctx: WorkspaceContext, dataDir: string, channelId: string, threadId: string,
-  expectedText?: string,
+  expectedText?: string, phone?: { peerKind: "direct" | "group"; sentAt: number },
 ): Promise<void> {
   if (!ORCHID_SALES_CHANNEL_IDS.has(channelId) || !isValidThreadId("zalo_personal", threadId)) {
-    throw delegationError(400, "-ld chỉ dùng trong DM Hot 1, Hot 4, Hot 6");
+    throw delegationError(400, "-ld chỉ dùng trên Hot 1, Hot 4, Hot 6");
   }
   const channel = await getChannelById(db, ctx, channelId);
   const thread = await getInboxThread(db, ctx, channelId, threadId);
-  if (!channel || channel.agentId !== ORCHID_SALES_AGENT_ID || !thread || thread.kind !== "direct" ||
+  if (!channel || channel.kind !== "zalo_personal" || channel.agentId !== ORCHID_SALES_AGENT_ID || !thread ||
+      (thread.kind !== "direct" && thread.kind !== "group") || (phone && phone.peerKind !== thread.kind) ||
       (channel.config as Record<string, unknown>)["agent_reply"] === false) {
     throw delegationError(409, "Hội thoại này chưa bật Agent kinh doanh");
   }
   if (!inboxRuntime(channelId)?.isConnected()) {
     throw delegationError(409, "Kênh Zalo chưa kết nối; chưa giao việc cho AI");
   }
-  const key = `${channelId}:${threadId}`;
+  const peerKind = thread.kind;
+  const key = `${channelId}:${peerKind}:${threadId}`;
   if (activeStaffDelegations.has(key)) throw delegationError(409, "AI đang thực hiện -ld cho hội thoại này");
   activeStaffDelegations.add(key);
   try {
@@ -844,6 +856,9 @@ export async function delegateOrchidStaffPromise(
     for (let attempt = 0; attempt < 5; attempt++) {
       const messages = await listInboxMessages(db, ctx, channelId, threadId, { limit: 10 });
       const staffRow = latestDelegableStaffRow(messages);
+      if (phone && staffRow && new Date(staffRow.sentAt).getTime() > phone.sentAt) {
+        throw delegationError(409, "Có tin mới sau lệnh điện thoại, chưa gửi.");
+      }
       staffMessage = staffRow?.text.trim() ?? null;
       staffMessageId = staffRow?.id ?? "";
       if (!expectedText || staffMessage === expectedText) break;
@@ -859,6 +874,17 @@ export async function delegateOrchidStaffPromise(
       throw delegationError(409, "AI đã thực hiện -ld cho lời nhắn này. Hãy nhắn việc mới trước khi giao tiếp.");
     }
 
+    async function deliver(content: { text?: string; filePaths?: string[] }) {
+      const latest = latestDelegableStaffRow(await listInboxMessages(db, ctx, channelId, threadId, { limit: 10 }));
+      if (!latest || latest.id !== staffMessageId || latest.text.trim() !== staffMessage) {
+        throw delegationError(409, "Hội thoại có tin mới, chưa gửi kết quả -ld.");
+      }
+      // An interrupted album can already be visible on Zalo. Do not replay that promise blindly.
+      completedStaffDelegations.set(key, staffMessageId);
+      const sent = await sendInbox(dataDir, { channelId, workspaceId: ctx.workspaceId, threadId,
+        peerKind, ...content, source: "agent" });
+      if (!sent.msgIds.some(Boolean)) throw delegationError(502, "Zalo chưa xác nhận gửi. Kiểm tra hội thoại trước khi giao lại.");
+    }
     const potStems = promisedPotStemCount(staffMessage);
     if (potStems) {
       const sampleDir = join(dataDir, ctx.workspaceId, "shared", "so-canh", `chau-lan-${potStems}-canh`);
@@ -866,10 +892,13 @@ export async function delegateOrchidStaffPromise(
         .filter((entry) => entry.isFile() && /\.(?:jpe?g|png|webp)$/i.test(entry.name))
         .map((entry) => join(sampleDir, entry.name)).sort().slice(0, 4);
       if (!files.length) throw delegationError(422, `Chưa có ảnh mẫu chậu ${potStems} cành để gửi cho khách.`);
-      await sendInbox(dataDir, { channelId, workspaceId: ctx.workspaceId, threadId,
-        peerKind: "direct", filePaths: files, source: "agent" });
+      await deliver({ filePaths: files });
+    } else if (wantsCurrentColorAlbum(staffMessage)) {
+      const files = await currentOrchidColorFiles(join(dataDir, ctx.workspaceId));
+      if (!files.length) throw delegationError(422, "Chưa có ảnh màu hiện tại để gửi.");
+      await deliver({ filePaths: files });
     } else {
-      const result = await runOrchidStaffDelegation(channelId, threadId, staffMessage, thread.name);
+      const result = await runOrchidStaffDelegation(channelId, threadId, staffMessage, thread.name, peerKind);
       if (result.kind !== "reply" || result.text.trim() === "KHONG_LAM" ||
           (!result.text.trim() && !result.media?.length)) {
         throw delegationError(422, "AI chưa xác định được việc cần làm từ lời nhắn vừa rồi; chưa gửi gì cho khách.");
@@ -877,11 +906,10 @@ export async function delegateOrchidStaffPromise(
       if (expectsCurrentColorPhotos(staffMessage) && !result.media?.length) {
         throw delegationError(422, "AI chưa lấy được ảnh màu đang có; chưa gửi lời hứa suông cho khách.");
       }
-      await sendInbox(dataDir, { channelId, workspaceId: ctx.workspaceId, threadId, peerKind: "direct",
+      await deliver({
         ...(result.text.trim() ? { text: result.text } : {}),
-        ...(result.media?.length ? { filePaths: result.media } : {}), source: "agent" });
+        ...(result.media?.length ? { filePaths: result.media } : {}) });
     }
-    completedStaffDelegations.set(key, staffMessageId);
   } finally {
     activeStaffDelegations.delete(key);
   }
@@ -967,6 +995,42 @@ export function registerInboxRoutes(app: FastifyInstance, deps: { db: Db; dataDi
     const channelIds = await allowedInboxChannelIds(db, req.authCtx);
     return channelIds.some((id) => ORCHID_SALES_CHANNEL_IDS.has(id));
   }
+
+  const followPath = "/v1/inbox/:channelId/orchid-followups";
+  async function followAccess(req: FastifyRequest, reply: FastifyReply) {
+    const { channelId } = req.params as { channelId: string };
+    if (!ORCHID_SALES_CHANNEL_IDS.has(channelId) || req.authCtx.role === "viewer") {
+      void reply.code(403).send({ error: "Cần quyền trực kênh bán hàng" });
+      return null;
+    }
+    return await guard(req, reply, channelId) ? channelId : null;
+  }
+  app.get(followPath, async (req, reply) => {
+    const channel = await followAccess(req, reply);
+    if (!channel) return;
+    if ((req.query as { count?: string }).count === "1") return countOrchidFollowups(db, req.authCtx, channel);
+    const q = z.object({ done: z.enum(["0","1"]).optional(), offset: z.coerce.number().int().nonnegative().default(0) }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "Bộ lọc không hợp lệ" });
+    const page = await listOrchidFollowups(db,req.authCtx,channel,q.data.done === "1",q.data.offset);
+    return { ...page, rows: page.rows.map(row => ({
+      ...row, photoApproval: row.kind === "note" && orchidPhotoApprovalNote(String(row.request)),
+    })) };
+  });
+  app.post(followPath, async (req, reply) => {
+    const channel = await followAccess(req, reply);
+    if (!channel) return;
+    const parsed = z.object({
+      id: z.string().uuid(), revision: z.number().int().nonnegative(),
+      action: z.enum(["claim","release","check","verify","confirmed","declined","handled"]),
+      feasible: z.boolean().optional(), sample: z.string().trim().min(3).max(500).optional(), time: z.string().trim().min(3).max(500).optional(),
+      code: z.string().trim().regex(/^[A-Za-z0-9_.-]{1,80}$/).optional(),
+      reply: z.string().regex(/^[0-9]{1,18}$/).optional(), reason: z.string().trim().min(3).max(500).optional(),
+    }).strict().safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Kiểm tra lại các ô đã nhập (tối thiểu 3 ký tự cho ghi chú)." });
+    const error = await changeOrchidFollowup(db, req.authCtx, channel, parsed.data);
+    if (error) return reply.code(409).send({ error });
+    return { ok: true };
+  });
 
   // Một nút trực ngoài giờ cho ba kênh kinh doanh. Không đổi pairing hoặc ai_mode từng chat.
   app.get("/v1/inbox/orchid-after-hours", async (req, reply) => {
@@ -1258,10 +1322,10 @@ export function registerInboxRoutes(app: FastifyInstance, deps: { db: Db; dataDi
     if (!isValidThreadId(kindOf(channelId), threadId)) return reply.code(400).send({ error: "Mã hội thoại không hợp lệ" });
     const parsed = SendBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ" });
-    const staffCommand = parsed.data.text?.trim().toLowerCase();
+    const staffCommand = parsed.data.text?.trim().toLowerCase().replace(/^\/ld$/, "-ld");
     if (staffCommand === "-lb" || staffCommand === "-cn" || staffCommand === "-ld" || staffCommand === "-xhd" || staffCommand === "-xuat") {
       if (!ORCHID_SALES_CHANNEL_IDS.has(channelId) || parsed.data.image || parsed.data.images?.length || parsed.data.file || parsed.data.replyToId) {
-        return reply.code(400).send({ error: "Lệnh nội bộ chỉ dùng riêng trong DM Hot 1/4/6, không kèm ảnh hoặc trích dẫn" });
+        return reply.code(400).send({ error: "Lệnh nội bộ chỉ dùng trên Hot 1/4/6, không kèm ảnh hoặc trích dẫn" });
       }
       try {
         if (staffCommand === "-ld") {

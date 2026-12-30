@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { InboxMessageRow } from "@penai/db";
 import type { Provider } from "@penai/providers";
 import { classifyOrchidOrderDecision, currentOrchidOrderMessages, explicitOrchidOrderCommitment,
-  formatOrchidOrderReview, orchidOrderReviewReply, parseOrchidOrderDecision, mayConfirmOrchidOrder, orchidOrderReviewFingerprint,
+  formatOrchidOrderReview, parseOrchidOrderDecision, mayConfirmOrchidOrder, orchidOrderReviewFingerprint,
 } from "../src/orchid-order-dispatch.js";
 
 const now = new Date("2026-11-08T12:08:53Z");
@@ -34,8 +34,6 @@ describe("orders selected by photo must not disappear", () => {
     expect(formatOrchidOrderReview(result.review, "Ms Quỳnh Như · 0900000000")).toBe(
       "⚠️ ĐƠN CẦN KIỂM TRA — CHƯA LÊN BILL\nKhách hàng: Ms Quỳnh Như\nCần xác minh: số cành.",
     );
-    expect(orchidOrderReviewReply(result.review, true)).toContain("Đơn chưa lên bill");
-    expect(orchidOrderReviewReply(result.review, false)).not.toContain("đã báo nhân viên");
   });
 
   it.each([null, '{"confirmed":false}', 'invalid', '{"confirmed":true', 'null'])(

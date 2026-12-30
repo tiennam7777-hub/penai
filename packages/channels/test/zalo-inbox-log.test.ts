@@ -174,6 +174,34 @@ describe("Inbox: ghi tin đi/đến + bỏ bản dội lại", () => {
     expect(logs).toEqual([]);
   });
 
+  it("group -ld recalls in the group before delegating, only once and only from the phone owner", async () => {
+    const calls: string[] = [];
+    const channel = new ZaloPersonalChannel({
+      id: "hot", name: "Hot", token: "{}", config: {}, requirePairing: true,
+      onInbound: async () => { calls.push("inbound"); return { kind: "ignore" }; },
+      onSelfCommand: async (id, cmd, kind) => { calls.push([id,cmd,kind].join(":")); },
+    });
+    const fake = channel as unknown as { api: unknown; handleMessage(m: unknown): Promise<void> };
+    fake.api = { undo: async (ids: {msgId:string}, id:string, type:ThreadType) => {
+      expect(type).toBe(ThreadType.Group);
+      calls.push("undo:"+id);
+      if (ids.msgId==="failed") throw new Error("simulated");
+    }};
+    const emit = (id:string, content:string, isSelf=true, ts=Date.now()) => fake.handleMessage({
+      type:ThreadType.Group,threadId:"888",isSelf,
+      data:{ msgId:id,cliMsgId:"cmd"+id,uidFrom:isSelf?"owner":"peer",content,msgType:"webchat",ts:String(ts) }
+    });
+    await emit("peer","-ld",false);
+    await emit("stale","-ld",true,Date.now()-130000);
+    for (const cmd of ["-lb","-cn","-xhd","-xuat"]) await emit(cmd,cmd);
+    expect(calls).toEqual([]);
+    await emit("failed","-ld");
+    await emit("fresh","-ld");
+    await emit("fresh","-ld");
+    await emit("alias","/ld");
+    expect(calls).toEqual(["undo:888","undo:888","888:-ld:group","undo:888","888:-ld:group"]);
+  });
+
   it("thu hồi -lb, -cn và -xhd từ điện thoại rồi mới chạy lệnh nội bộ", async () => {
     const logs: ChannelMessageLog[] = [];
     const order: string[] = [];

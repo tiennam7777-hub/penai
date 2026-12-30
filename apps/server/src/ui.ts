@@ -2,6 +2,7 @@
  * Web UI PenAI — Dashboard SPA (vanilla, inline, không cần build step).
  * Sidebar nhiều mục bao phủ mọi subsystem. Hash router (#/section).
  */
+import { ORCHID_FOLLOWUP_UI } from "./orchid-followup-ui.js";
 export const INDEX_HTML = `<!doctype html>
 <html lang="vi">
 <head>
@@ -4894,12 +4895,12 @@ export const INDEX_HTML = `<!doctype html>
     var top = el("div", { "class": "row ibx-toolbar", style: "margin-bottom:10px" });
     top.innerHTML = '<select id="ibxCh" aria-label="Kênh Inbox" style="max-width:260px"></select><span id="ibxSt" class="muted"></span><span class="ibx-toolbar-space" style="flex:1"></span>' +
       '<button type="button" id="ibxMore" class="ghost sm mobile-only" aria-controls="ibxToolbarActions" aria-expanded="false">⋯ Thêm</button><div id="ibxToolbarActions" class="ibx-toolbar-actions">' +
-      '<button class="ghost sm" id="ibxAfterHours" style="display:none" title="Bật cho Hot 1/4/6 khi nhân viên ra về; tắt khi vào ca. Trả lời DM mới kể cả khách chưa duyệt; giữ nguyên chat đã tắt AI riêng.">🌙 Bật trợ lý ngoài giờ</button><button class="ghost sm" id="ibxQuick">⚡ Tin nhắn nhanh</button><button class="ghost sm" id="ibxFriend" style="display:none">＋ Kết bạn</button><button class="ghost sm" id="ibxNew">＋ Nhắn tin mới</button><button class="ghost sm" id="ibxSync" style="display:none">🔄 Đồng bộ danh bạ</button><button class="ghost sm" id="ibxSet" style="display:none">⚙️ Cài đặt</button></div>';
+      '<button class="ghost sm" id="ibxFollow" style="display:none">Cần báo lại</button><button class="ghost sm" id="ibxAfterHours" style="display:none" title="Bật cho Hot 1/4/6 khi nhân viên ra về; tắt khi vào ca. Trả lời DM mới kể cả khách chưa duyệt; giữ nguyên chat đã tắt AI riêng.">🌙 Bật trợ lý ngoài giờ</button><button class="ghost sm" id="ibxQuick">⚡ Tin nhắn nhanh</button><button class="ghost sm" id="ibxFriend" style="display:none">＋ Kết bạn</button><button class="ghost sm" id="ibxNew">＋ Nhắn tin mới</button><button class="ghost sm" id="ibxSync" style="display:none">🔄 Đồng bộ danh bạ</button><button class="ghost sm" id="ibxSet" style="display:none">⚙️ Cài đặt</button></div>';
     m.appendChild(top);
     var wrap = el("div", { "class": "ibx" });
     wrap.innerHTML = '<div class="ibx-list"><div class="row" style="padding:8px"><input id="ibxQ" placeholder="Tìm tên, uid, SĐT…"><select id="ibxKind" style="flex:0 0 auto;min-width:0"><option value="">Tất cả</option><option value="direct">Cá nhân</option><option value="group">Nhóm</option><option value="unread">Chưa đọc</option></select></div><div class="row" style="padding:0 8px 8px;gap:6px"><select id="ibxTag" style="flex:1;min-width:0"><option value="">Mọi nhãn Inbox</option></select><select id="ibxHidden" style="flex:0 0 auto;min-width:0" title="Xem hội thoại đang hiện hoặc đã ẩn"><option value="0">Đang hiện</option><option value="1">Đã ẩn</option></select></div><div id="ibxThreads" class="ibx-threads"></div></div>' +
       '<div class="ibx-chat"><div id="ibxHead" class="ibx-head muted">Chọn một hội thoại bên trái.</div><div class="ibx-main"><div id="ibxMsgs" class="ibx-msgs"></div><aside id="ibxDetails" class="ibx-details" style="display:none"><div class="ibx-details-top"><b>Thông tin hội thoại</b><button type="button" class="ghost sm" id="ibxDetailsClose" aria-label="Đóng thông tin">✕</button></div><div class="ibx-details-tabs"><button type="button" class="ghost sm" id="ibxProfileTab">Nhóm chung</button><button type="button" class="ghost sm" id="ibxInfoTab">Ảnh & tệp</button><button type="button" class="ghost sm" id="ibxSearchTab">🔎 Tìm tin</button></div><div id="ibxDetailsBody" class="ibx-details-body"></div></aside></div>' +
-      '<div class="ibx-compose" id="ibxCompose" style="display:none"><div id="ibxReply"></div><div id="ibxImg"></div><div id="ibxQuickSuggestions" class="ibx-quick-suggestions"></div><div class="row" style="align-items:flex-end"><textarea id="ibxText" rows="2" placeholder="Nhập tin nhắn… (-ld: AI làm giúp; -lb: lên bill; -cn: bổ sung bill; -xhd: hóa đơn nháp MISA; -xuat: chưa bật; Enter để gửi)"></textarea><input type="file" id="ibxFile" multiple accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx" hidden><button class="ghost" id="ibxAttach" title="Chọn tối đa 6 ảnh hoặc một file Word, Excel, PDF">📎</button><button class="ghost" id="ibxDelegate" style="display:none" title="Lệnh nội bộ, không gửi -ld cho khách">AI làm giúp</button><button id="ibxSend">Gửi</button></div></div></div>';
+      '<div class="ibx-compose" id="ibxCompose" style="display:none"><div id="ibxReply"></div><div id="ibxImg"></div><div id="ibxQuickSuggestions" class="ibx-quick-suggestions"></div><div class="row" style="align-items:flex-end"><textarea id="ibxText" rows="2" placeholder="Nhập tin nhắn… (-ld: AI làm giúp; -lb: lên bill; -cn: bổ sung bill; -xhd: hóa đơn nháp MISA; -xuat: chưa bật; Enter để gửi)"></textarea><input type="file" id="ibxFile" multiple accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx" hidden><button class="ghost" id="ibxAttach" title="Chọn tối đa 6 ảnh hoặc một file Word, Excel, PDF">📎</button><button class="ghost" id="ibxDelegate" style="display:none" title="Giao lời nhắn vừa gửi trong nhóm hoặc chat riêng cho AI. Mã -ld không gửi đến khách.">AI làm giúp</button><button id="ibxSend">Gửi</button></div></div></div>';
     m.appendChild(wrap);
     $("#ibxMore").onclick = function () {
       var open = top.classList.toggle("tools-open"); this.setAttribute("aria-expanded", String(open));
@@ -4953,7 +4954,7 @@ export const INDEX_HTML = `<!doctype html>
       var box = $("#ibxQuickSuggestions"); if (box) { box.style.display = "none"; box.innerHTML = ""; }
     }
     function orchidStaffCommand() {
-      var command = $("#ibxText").value.trim().toLowerCase();
+      var command = $("#ibxText").value.trim().toLowerCase().replace(/^[/]ld$/, "-ld");
       return ["cdf2a276-fa3d-4fe3-a46b-3ce1162a7678", "657116ed-7570-4f2e-8550-a3d323618724", "6bc2dc02-3d10-4737-931d-a37532bcabb2"].indexOf(S.ch) >= 0 &&
         ["-ld", "-lb", "-cn", "-xhd", "-xuat"].indexOf(command) >= 0 ? command : "";
     }
@@ -5772,6 +5773,7 @@ export const INDEX_HTML = `<!doctype html>
         .then(function (j) { toast("Đã đồng bộ " + j.friends + " bạn bè, " + j.groups + " nhóm"); setTimeout(loadThreads, 1500); })
         .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
     };
+    ${ORCHID_FOLLOWUP_UI}
     $("#ibxAfterHours").onclick = function () {
       var btn = this; btn.disabled = true;
       api("/v1/inbox/orchid-after-hours").then(function (current) {
@@ -5919,7 +5921,7 @@ export const INDEX_HTML = `<!doctype html>
       S.ch = S.channels.some(function (c) { return c.id === saved; }) ? saved : S.channels[0].id;
       sel.value = S.ch;
       sel.addEventListener("change", function () { try { localStorage.setItem("penai_ibx_ch", S.ch); } catch (e) {} });
-      renderStatus(); loadTags(); loadQuickReplies(); loadThreads(); connectEs();
+      renderStatus(); loadTags(); loadQuickReplies(); loadThreads(); connectEs(); pollFollowups();
       if ($("#ibxAfterHours").style.display !== "none") api("/v1/inbox/orchid-after-hours").then(function (j) { S.afterHours = j; renderStatus(); }).catch(function () {});
     }).catch(function (e) { wrap.innerHTML = '<div class="card err">' + esc(e.message) + "</div>"; });
   };

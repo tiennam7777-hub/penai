@@ -1366,14 +1366,15 @@ export class ZaloPersonalChannel implements Channel {
     const messageAt = Number(message.data.ts);
     const freshSelfCommand = Number.isFinite(messageAt) && messageAt > 1_000_000_000_000 &&
       Date.now() - messageAt >= -30_000 && Date.now() - messageAt <= 120_000;
-    if (message.isSelf && peerKind === "direct" && freshSelfCommand && !this.sentMsgIds.has(msgId) &&
+    const groupDelegation = peerKind === "group" && !photoMessage && /^[-/]ld$/i.test(text.trim());
+    if (message.isSelf && (peerKind === "direct" || groupDelegation) && freshSelfCommand && !this.sentMsgIds.has(msgId) &&
         this.deps.onSelfCommand && /^(?:[-/]ld|-(?:lb|cn|xhd|xuat))$/i.test(text.trim())) {
       const cliMsgId = String((message.data as { cliMsgId?: unknown }).cliMsgId ?? "");
       if (this.api && msgId && cliMsgId) {
         try {
-          await this.api.undo({ msgId, cliMsgId }, threadId, ThreadType.User);
+          await this.api.undo({ msgId, cliMsgId }, threadId, groupDelegation ? ThreadType.Group : ThreadType.User);
           try {
-            await this.deps.onSelfCommand(threadId, text.trim().toLowerCase().replace(/^\//, "-") as "-ld" | "-lb" | "-cn" | "-xhd" | "-xuat");
+            await this.deps.onSelfCommand(threadId, text.trim().toLowerCase().replace(/^\//, "-") as "-ld" | "-lb" | "-cn" | "-xhd" | "-xuat", peerKind, messageAt);
           } catch (error) {
             logger.warn(`zalo.staff_command_delegate_fail: ${errorMessage(error)}`);
           }
@@ -1389,6 +1390,7 @@ export class ZaloPersonalChannel implements Channel {
     // Inbox: ghi MỌI tin (kể cả thread chưa cho agent trả lời). Tin do PenAI
     // tự gửi (agent/web/MCP) đã ghi lúc gửi → bỏ qua bản dội lại.
     await this.logListenerMessage(message, peerKind, threadId, senderId, senderName);
+    if (groupDelegation && this.deps.onSelfCommand) return; // Chỉ lệnh của chủ tài khoản đã thu hồi mới được chạy.
     if (!message.isSelf) {
       if (photoEditOnlyGroup || (photoMessage && !text.trim())) this.cancelAutoReaction(peerKind, threadId);
       else this.scheduleAutoReaction(message, peerKind, threadId);

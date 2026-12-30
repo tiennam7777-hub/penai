@@ -22,9 +22,19 @@ export function latestDelegableStaffMessage(messages: InboxMessageRow[]): string
   return latestDelegableStaffRow(messages)?.text.trim() ?? null;
 }
 
+function plainPromise(message: string) {
+  return message.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase()
+    .replace(/[.,!]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// Requests for a specific colour, size or price still need the agent's selection.
+export function wantsCurrentColorAlbum(message: string): boolean {
+  return /^(?:(?:a|anh|chi|em|e|shop|minh|de|da) )*gui (?:(?:cho|a|anh|chi|em|e|minh|hinh|anh|cac|nhung|bo|tat ca) )*mau (?:hoa |lan )?(?:dang co|hien co|san co)(?: (?:cho|a|anh|chi|em|e|minh|lua|chon|xem|nha|nhe|nhen|a))*$/.test(plainPromise(message));
+}
+
 export function expectsCurrentColorPhotos(message: string): boolean {
-  const text = message.toLocaleLowerCase("vi");
-  return /(?:gửi|gửi|gui)\b.*(?:màu|mau)/u.test(text) && /(?:đang có|hiện có|sẵn có|lựa|chọn)/u.test(text);
+  const text = plainPromise(message);
+  return /\bgui\b.*\bmau\b/.test(text) && /\b(?:dang co|hien co|san co|lua|chon)\b/.test(text);
 }
 
 /** Đọc cả câu không dấu từ Zalo: "A gui e mau chau 8 canh nha". */

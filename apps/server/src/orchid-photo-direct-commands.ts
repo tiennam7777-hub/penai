@@ -26,6 +26,24 @@ async function photosIn(dir: string): Promise<string[]> {
   })));
   return rows.sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name)).map((e) => e.name);
 }
+/** Read only the current published set. Skip old aliases, empty files and duplicate contents. */
+export async function currentOrchidColorFiles(workspaceDir: string): Promise<string[]> {
+  const dir = join(workspaceDir, "shared", TARGET);
+  const files: string[] = [];
+  const seen = new Set<string>();
+  for (const name of (await photosIn(dir)).reverse()) {
+    const path = join(dir, name);
+    const size = (await stat(path)).size;
+    if (!size || size > 45 * 1024 * 1024) continue;
+    const hash = digest(await readFile(path));
+    if (seen.has(hash)) continue;
+    files.push(path);
+    seen.add(hash);
+    if (files.length === 10) break;
+  }
+  return files;
+}
+
 async function readIndex(dir: string): Promise<IndexedPhoto[]> {
   try {
     const value: unknown = JSON.parse(await readFile(join(dir, INDEX), "utf8"));

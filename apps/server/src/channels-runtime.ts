@@ -26,7 +26,7 @@ import {
   claimOrchidOrderReport,
   finishOrchidOrderDispatch,
   claimKiotVietOrderDraft,
-  hasKiotVietOrderSince,
+  hasKiotVietOrderSince, recentOrchidSlipRecorded, queueOrchidFollowup, linkOrchidReceipts, orchidFollowupOpen,
   claimLatestKiotVietOrderForStaffUpdate,
   finishKiotVietOrderDraft,
   finishKiotVietOrderUpdate,
@@ -86,8 +86,11 @@ import {
   orchidCancellationFingerprint, orchidOrderSessionFingerprint, orchidOrderPayloadFingerprint,
   orchidDeliveryCorrection,
   classifyOrchidOrderDecision, currentOrchidOrderMessages, explicitOrchidOrderCommitment,
-  formatOrchidOrderReview, orchidOrderReviewReply, orchidOrderReviewFingerprint,
+  formatOrchidOrderReview, orchidOrderReviewFingerprint,
 } from "./orchid-order-dispatch.js";
+import { orchidFollowItem } from "./orchid-followup.js";
+import { orchidCustomerPrompt, orchidConversation, orchidDecorOrder, orchidRepeatRequest,
+  orchidReplyStyle, orchidReviewText, orchidSimpleNote } from "./orchid-order-reply.js";
 import { loadOrchidOrderPhotos } from "./orchid-order-photos.js";
 import { isOrchidOrderSourceKind, orchidOrderNotificationChannel, orchidOrderSourceNotice } from "./orchid-order-routing.js";
 import { stemCountForPhoto } from "./orchid-photo-count.js";
@@ -140,14 +143,14 @@ export async function runOrchidMisaStaffCommand(channelId: string, threadId: str
 const orchidStaffDelegations = new WeakMap<InboundMessage, string>();
 
 export async function runOrchidStaffDelegation(
-  channelId: string, threadId: string, staffMessage: string, customerName?: string,
+  channelId: string, threadId: string, staffMessage: string, customerName?: string, peerKind: "direct" | "group" = "direct",
 ): Promise<InboundResult> {
   const entry = channelHandlers.get(channelId);
   if (!entry || entry.channel.kind !== "zalo_personal") throw new Error("Kênh Zalo chưa sẵn sàng");
   const msg: InboundMessage = {
-    channelId, channelKind: "zalo_personal", chatKey: `direct:${threadId}`,
+    channelId, channelKind: "zalo_personal", chatKey: `${peerKind}:${threadId}`,
     senderId: threadId, ...(customerName ? { senderName: customerName } : {}),
-    peerKind: "direct", text: "-ld",
+    peerKind, text: "-ld",
   };
   orchidStaffDelegations.set(msg, staffMessage);
   return entry.handler(msg);
@@ -953,7 +956,7 @@ export function makeInboundHandler(
 
     // Ghi contact TRƯỚC cổng pairing để danh sách chờ duyệt có tên hiển thị
     // (chỉ metadata tên + id — người lạ chưa duyệt cũng cần nhận diện được).
-    const channelIdentity = await upsertContact(db, ctx, {
+    const channelIdentity = staffDelegation && isZaloGroup ? undefined : await upsertContact(db, ctx, {
       channelId: channel.id,
       channelKind: channel.kind,
       externalId: msg.senderId,
@@ -1572,6 +1575,58 @@ export function makeInboundHandler(
     let complaintReply: string | null = null;
     let orderReviewReply: string | null = null;
     const orderGroupId = channel.config["orchid_order_dispatch_group"];
+    const salesDM = !staffDelegation && agent.key === "nhan-vien-kinh-doanh-orchids-world" &&
+      channel.kind === "zalo_personal" && msg.peerKind === "direct" && ORCHID_SALES_CHANNEL_IDS.has(channel.id);
+    const contact = salesDM && !addressAs
+      ? await getInboxThread(db, ctx, channel.id, msg.chatKey.slice(msg.chatKey.indexOf(":") + 1)).catch(() => null)
+      : null;
+    const style = orchidReplyStyle(addressAs || contact?.contactAlias || contact?.profileName || contact?.name || msg.senderName, selfAddress);
+    const noteOnly = salesDM && !photos.length && orchidSimpleNote(msg.text);
+    const track = salesDM;
+    const followThread = msg.chatKey.slice(msg.chatKey.indexOf(":") + 1);
+    const received = msg.sentAt ?? new Date();
+    const conversation = orchidConversation(msg.text, style, handoffMessages, received);
+    let followId: string | null = null;
+    const ensureFollowup = async (fallback?: "order") => {
+      if (!track || followId) return;
+      const item = orchidFollowItem(msg.text, msg.messageId, received, fallback);
+      if (item) followId = await queueOrchidFollowup(db, ctx, channel.id, followThread, item);
+    };
+    // Persist before acknowledging. The Inbox log also captures live requests when the AI is paused.
+    try { await ensureFollowup(); }
+    catch {
+      logger.error({ channelId: channel.id, threadId: followThread }, "Không lưu được việc báo lại khách");
+      return { kind: "ignore" };
+    }
+    if (track && !photos.length && conversation.quick) {
+      if (!followId && !await orchidFollowupOpen(db, ctx, channel.id, followThread)) await ensureFollowup("order");
+      return { kind: "reply", text: conversation.quick };
+    }
+    let orderDispatchId: string | null = null;
+    let orderDraftId: string | null = null;
+    if (noteOnly) {
+      // A reminder is not a new purchase. Check the latest local slip without writing to KiotViet.
+      const threadId = msg.chatKey.slice(msg.chatKey.indexOf(":") + 1);
+      const reset = handoffMessages.findLast(m => m.direction === "in" && /^\/new\s*$/i.test(m.text.trim()));
+      const since = new Date(Math.max((msg.sentAt ?? new Date()).getTime() - 48 * 3600_000,
+        reset ? new Date(reset.sentAt).getTime() : 0));
+      let sent = false;
+      try { sent = await hooks?.onBlockReply?.(style.ack) === true; }
+      catch { /* Use the normal final reply if the early reply failed. */ }
+      try {
+        if (!await recentOrchidSlipRecorded(db, ctx, channel.id, threadId, since)) {
+          logger.warn({ channelId: channel.id, threadId }, "Lời dặn của khách cần kiểm tra lại đơn");
+        }
+      } catch {
+        logger.warn({ channelId: channel.id, threadId }, "Không đọc được phiếu khi kiểm tra lời dặn");
+      }
+      return sent ? { kind: "ignore" } : { kind: "reply", text: style.ack };
+    }
+    const repeat = salesDM && !mayCancelOrchidOrder(msg.text) && orchidRepeatRequest(msg.text);
+    let processingOrder = false;
+    let groupSent = false;
+    let savedCode: string | null = null;
+    let acknowledged = false;
     if (agent.key === "nhan-vien-kinh-doanh-orchids-world" && isOrchidOrderSourceKind(channel.kind) &&
         msg.peerKind === "direct" && (mayConfirmOrchidOrder(msg.text) || mayCancelOrchidOrder(msg.text)) &&
         typeof orderGroupId === "string" && /^\d{1,30}$/.test(orderGroupId)) {
@@ -1604,8 +1659,9 @@ export function makeInboundHandler(
             orderPhotos.slice(-3)) : { kind: "none" as const };
         const order = decision.kind === "ready" ? decision.order : null;
         if (decision.kind === "review") {
+          await ensureFollowup("order");
           // Set this before any IO: a DB/send failure must never let the conversational AI promise fulfillment.
-          orderReviewReply = orchidOrderReviewReply(decision.review, false);
+          orderReviewReply = orchidReviewText(style, msg.text, decision.review.missing, orderPhotos.length > 0);
           // Review has its own idempotency key: it must not suppress a later complete order report/bill.
           const reset = [...orderHistory].reverse().find((m) => m.direction === "in" && /^\/new\s*$/i.test(m.text.trim()));
           const since = reset ? new Date(reset.sentAt) : new Date(now.getTime() - 48 * 3600_000);
@@ -1618,7 +1674,6 @@ export function makeInboundHandler(
               channelId: channel.id, threadId: sourceThreadId, fingerprint, targetThreadId: orderGroupId,
               message: notice,
             });
-            let notified = false;
             if (claimId) {
               try {
                 const runtime = orchidOrderNotificationChannel(channel, channelHandlers);
@@ -1626,17 +1681,21 @@ export function makeInboundHandler(
                   text: notice, threadName: "Phan Don Cam Hoa" });
                 if (!ids[0]) throw new Error("Zalo không trả mã tin đã gửi");
                 await finishOrchidOrderDispatch(db, ctx, claimId, ids[0]);
-                notified = true;
               } catch (error) {
                 await finishOrchidOrderDispatch(db, ctx, claimId, null, String(error)).catch(() => {});
                 logger.warn(`Không báo được đơn cần kiểm tra trên ${channel.name}: ${String(error)}`);
               }
             }
-            orderReviewReply = orchidOrderReviewReply(decision.review, notified);
           } else {
-            orderReviewReply = "Đơn này đã có phiếu gần đây; em cần nhân viên kiểm tra phiếu hiện có trước khi xác nhận cắm/giao hoa ạ.";
+            orderReviewReply = orchidReviewText(style, msg.text);
             kiotContext = "[HỆ THỐNG: Hội thoại đã có phiếu đặt hàng gần đây. Nhân viên cần kiểm tra phiếu hiện có; không tự tạo thêm hoặc hứa đã cắm/giao hoa.]";
           }
+        }
+        processingOrder = !!order;
+        if (repeat && order && hooks?.onBlockReply) {
+          try {
+            acknowledged = await hooks.onBlockReply(orchidReviewText(style, msg.text)) === true;
+          } catch { /* A failed acknowledgement must not interrupt order processing. */ }
         }
         if (cancellation || order) {
           const thread = await getInboxThread(db, ctx, channel.id, sourceThreadId);
@@ -1654,6 +1713,7 @@ export function makeInboundHandler(
               channelId: channel.id, threadId: sourceThreadId,
               targetThreadId: orderGroupId, message: dispatchText,
             });
+          if (order && claimId) orderDispatchId = claimId;
           if (claimId) {
             try {
               const runtime = orchidOrderNotificationChannel(channel, channelHandlers);
@@ -1663,6 +1723,7 @@ export function makeInboundHandler(
               });
               if (!ids.length) throw new Error("Zalo không trả mã tin đã gửi");
               await finishOrchidOrderDispatch(db, ctx, claimId, ids[0] ?? null);
+              groupSent = !!order && !!ids[0];
               dispatchContext = cancellation
                 ? "[HỆ THỐNG: Đã báo nhóm phân đơn về yêu cầu hủy. Chưa xác nhận đơn đã được dừng; vẫn chỉ trả lời khách thật ngắn theo quy tắc hủy đơn.]"
                 : "[HỆ THỐNG: Đã gửi thông báo đơn vào nhóm phân đơn cắm hoa thành công. Chỉ lúc này mới được nói với khách rằng đã báo các bạn làm hoa.]";
@@ -1714,11 +1775,13 @@ export function makeInboundHandler(
                 let saved: { orderId: number; code: string } | null = null;
                 let recordId: string | null = null;
                 if (kiotClaimId) {
+                  orderDraftId = kiotClaimId;
                   try {
                     saved = await createKiotVietOrchidDraft(common);
                     await finishKiotVietOrderDraft(db, ctx, kiotClaimId, {
                       orderId: saved.orderId, code: saved.code,
                     });
+                    savedCode = saved.code;
                     recordId = kiotClaimId;
                     kiotContext = `[HỆ THỐNG: Đã tạo phiếu đặt hàng nháp KiotViet mã ${saved.code}. Nhân viên cần kiểm tra thông tin và hoàn tất đơn. Chưa tạo hóa đơn hoặc ghi nhận thanh toán.]`;
                   } catch (error) {
@@ -1761,7 +1824,7 @@ export function makeInboundHandler(
         logger.warn(`Không kiểm tra được thay đổi đơn trên ${channel.name}: ${String(error)}`);
         if (!orderReviewReply && explicitOrchidOrderCommitment(msg.text,
           currentOrchidOrderMessages(handoffMessages, msg.sentAt ?? new Date()))) {
-          orderReviewReply = "Em chưa xác nhận ghi nhận đơn thành công được. Anh/chị vui lòng liên hệ nhân viên qua 0938699916 để kiểm tra ngay trước khi cắm/giao hoa ạ.";
+          orderReviewReply = orchidReviewText(style, msg.text);
         }
       }
     }
@@ -1810,13 +1873,33 @@ export function makeInboundHandler(
         logger.warn(`Không kiểm tra được phản ánh hoa trên ${channel.name}: ${String(error)}`);
       }
     }
-    if (orderReviewReply) return { kind: "reply", text: completeOrchidShippingReply(orderReviewReply, shippingHint, agent.key === "nhan-vien-kinh-doanh-orchids-world" && msg.peerKind === "direct" ? shippingCustomerType : undefined) };
+    const incomplete = processingOrder && !(groupSent && savedCode?.trim());
+    if (track && (incomplete || orderReviewReply || repeat)) {
+      try { await ensureFollowup("order"); }
+      catch {
+        logger.error({ channelId: channel.id, threadId: followThread }, "Thiếu bàn giao đơn cần kiểm tra");
+        return { kind: "ignore" };
+      }
+    }
+    if (followId && (orderDispatchId || orderDraftId)) {
+      await linkOrchidReceipts(db, ctx, followId, orderDispatchId, orderDraftId)
+        .catch(() => logger.warn({ followId }, "Cần đối chiếu thủ công phiếu và báo nhóm"));
+    }
     if (complaintReply) return { kind: "reply", text: complaintReply };
+    // Neither a draft nor a successful group send proves stock or a delivery slot.
+    if (acknowledged) return { kind: "ignore" };
+    if (track && orchidDecorOrder(msg.text)) return { kind: "reply", text: style.ack+", "+style.me+" ghi chú trang trí đầy đặn nha." };
+    if (repeat || orderReviewReply) {
+      const review = orderReviewReply ?? orchidReviewText(style, msg.text);
+      return { kind: "reply", text: track ? conversation.guard(review, true) : review };
+    }
+    const pendingOrder = incomplete || !!followId || (track &&
+      await orchidFollowupOpen(db, ctx, channel.id, followThread).catch(() => true));
     const userMessageBase = handoffContext || dispatchContext || kiotContext || shippingContext || deliveryContext || paymentContext
       ? `${handoffContext}\n\n${dispatchContext ? `${dispatchContext}\n\n` : ""}${kiotContext ? `${kiotContext}\n\n` : ""}${deliveryContext ? `${deliveryContext}\n\n` : ""}${shippingContext ? `${shippingContext}\n\n` : ""}${paymentContext ? `${paymentContext}\n\n` : ""}[YÊU CẦU MỚI NHẤT CẦN TRẢ LỜI]\n${latestUserMessage}`
       : latestUserMessage;
     const userMessage = afterHours.active && !staffDelegation
-      ? `[CHẾ ĐỘ TRỢ LÝ NGOÀI GIỜ] Chỉ hỗ trợ các vấn đề đặt hoa. Với vấn đề khác, mời khách liên hệ 0938699916. Hệ thống đã gửi lời giới thiệu ngoài giờ riêng, không lặp lại lời đó.\n\n${userMessageBase}`
+      ? `[CHẾ ĐỘ TRỢ LÝ NGOÀI GIỜ] Chỉ hỗ trợ các vấn đề đặt hoa. ${track ? "Không nhắc lại số điện thoại nếu khách không hỏi số, không cần gặp người trực và không có việc khẩn cấp." : "Với vấn đề khác, mời khách liên hệ 0938699916."} Hệ thống đã gửi lời giới thiệu ngoài giờ riêng, không lặp lại lời đó.\n\n${userMessageBase}`
       : userMessageBase;
     // Vision = ảnh lượt này + các ảnh gần đây của session (đọc lại từ đĩa) —
     // người dùng gửi ảnh trước, nhắn yêu cầu sau thì model vẫn "nhìn thấy" ảnh.
@@ -1861,7 +1944,7 @@ export function makeInboundHandler(
         for await (const ev of runAgent(loopDeps, {
           ctx,
           agent: {
-            systemPrompt: agent.systemPrompt,
+            systemPrompt: salesDM ? orchidCustomerPrompt(agent.systemPrompt, pendingOrder) : agent.systemPrompt,
             model: agent.model,
             maxIterations: agent.maxIterations,
             ...(reasoningEffortOf(agent)
@@ -1878,11 +1961,11 @@ export function makeInboundHandler(
             streamed += ev.text;
             sinceTool += ev.text;
             // Streaming có thể gửi chữ ra kênh trước khi kiểm tra được cả câu.
-            if (!protectPersonalAddress && !shippingContext) hooks?.onTextDelta?.(ev.text);
+            if (!salesDM && !protectPersonalAddress && !shippingContext) hooks?.onTextDelta?.(ev.text);
           } else if (ev.type === "tool_call") {
             // câu dẫn trước tool ("Để em kiểm tra...") → bubble riêng
             const block = sinceTool.replace(MEDIA_MARKER_RE, "").trim();
-            if (block && hooks?.onBlockReply && !shippingContext) {
+            if (block && hooks?.onBlockReply && !shippingContext && !salesDM) {
               if (roleMismatch(block)) {
                 logger.warn(`Chặn câu dẫn đảo vai xưng hô trên kênh ${channel.id}`);
               } else {
@@ -1963,7 +2046,8 @@ export function makeInboundHandler(
     }
 
     // model có thể lặp lại marker trong câu trả lời — gỡ đi
-    const cleanText = completeOrchidShippingReply(finalText.replace(MEDIA_MARKER_RE, "").trim(), shippingHint, agent.key === "nhan-vien-kinh-doanh-orchids-world" && msg.peerKind === "direct" ? shippingCustomerType : undefined);
+    let cleanText = completeOrchidShippingReply(finalText.replace(MEDIA_MARKER_RE, "").trim(), shippingHint, agent.key === "nhan-vien-kinh-doanh-orchids-world" && msg.peerKind === "direct" ? shippingCustomerType : undefined);
+    if (salesDM) cleanText = conversation.guard(cleanText, pendingOrder);
     const outgoingMedia = channel.kind === "zalo_personal"
       ? await prepareZaloPhotoPaths(mediaOut, userDir)
       : mediaOut;

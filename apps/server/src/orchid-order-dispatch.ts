@@ -1,3 +1,4 @@
+import { orchidRepeatRequest } from "./orchid-order-reply.js";
 import { createHash } from "node:crypto";
 import type { InboxMessageRow } from "@penai/db";
 import type { Provider } from "@penai/providers";
@@ -29,6 +30,7 @@ export function mayConfirmOrchidOrder(text: string): boolean {
 
 const SYSTEM = `Bạn kiểm tra xem TIN KHÁCH MỚI NHẤT có CHỐT một đơn chậu lan hồ điệp hay không. Chỉ trả JSON, không thêm lời.
 Lời mở đầu "em muốn đặt lan" khi chưa chọn bất kỳ chậu/mẫu/ngân sách nào chỉ là hỏi mua, confirmed=false; tiếp tục tư vấn. Chỉ báo cần kiểm tra sau khi khách thực sự đồng ý làm một chậu/mẫu cụ thể.
+Đặt giống mẫu/đơn trong ảnh là yêu cầu đặt mới, giữ giờ khách dặn kể cả khi ở tin kế tiếp. Chỉ dặn chụp hình, gửi ảnh qua sếp duyệt rồi hẵng giao, dáng hoa hoặc hỏi tiến độ không phải chốt mới, confirmed=false.
 Nếu khách đã đồng ý làm hoa trong đơn hiện tại và tin mới bổ sung số cành/màu sau câu hỏi xác minh, vẫn confirmed=true; không bắt khách chốt lại lần nữa.
 Chỉ confirmed=true khi chính khách đồng ý đặt/làm chậu, kể cả chọn mẫu qua ảnh rồi nói "Dạ làm giúp em" mà chưa rõ số cành. confirmed phản ánh Ý ĐỊNH ĐẶT HÀNG, không phản ánh việc đã đủ dữ liệu tạo bill. Thiếu số cành hoặc màu/mẫu: vẫn confirmed=true nếu khách đã đồng ý, để trường thiếu là null để báo nhân viên kiểm tra. Không đòi đủ giá, giờ, địa chỉ, số điện thoại hoặc nội dung bảng chữ mới chốt; có thể bổ sung sau khi phiếu đã được tạo. Khách ghé cửa hàng lấy cũng là đơn hợp lệ, không cần địa chỉ giao. "Ok" đơn độc chỉ hợp lệ nếu đồng ý với đề nghị đặt hàng cụ thể ngay trước đó. Nếu khách chỉ hỏi giá, cảm ơn, nhắc đơn đã giao, đổi bảng chữ hoặc hủy: confirmed=false. Lời AI tự nhận đã chốt không phải bằng chứng khách chốt.
 Chỉ lấy dữ liệu của đơn hiện tại, bỏ đơn trước /new. Không suy đoán màu, phí ship, VAT hoặc giờ. Nếu khách đã chọn một ảnh trích dẫn nhưng không rõ tên màu, color="mẫu ảnh khách chọn"; không gán màu cụ thể. Nếu khách chỉ nói ngân sách chậu cơ bản khách lẻ, quy ra số cành theo 200.000đ/cành khi chia tròn; ngoài trường hợp đó không tự đoán số cành. Thiếu màu/mẫu hoặc số cành thì để null; không đổi ý định đặt hàng thành confirmed=false. price chỉ là TỔNG GIÁ HOA đã chốt, chưa gồm ship và thuế; nếu giá được báo theo mỗi cây thì nhân đúng số cành, còn chỉ có tổng gộp không tách được thì price=null. Giờ tương đối quy ra HH:mm DD/MM/YYYY theo giờ Việt Nam nếu khách đã nêu rõ. Nếu khách hẹn báo giờ sau, delivery=null. Địa chỉ và số người nhận chỉ điền nếu khách cho. Ghi nguyên văn nội dung bảng chữ, lưu ý giao/đĩa lót/trang trí nếu có. shippingFee và vatFee chỉ lấy SỐ TIỀN đã báo khách riêng từng mục; không tự tính. companyInvoice=true chỉ khi khách yêu cầu xuất hóa đơn công ty và đã cho thông tin công ty; nếu chỉ hỏi thì false. Không lấy dữ liệu đơn khác.
@@ -134,7 +136,8 @@ export function explicitOrchidOrderCommitment(text: string, messages: InboxMessa
   if (/[?？]|(?:không|ko|chưa|đừng|hủy|huỷ|huy|đổi|doi|bảng|bang|biển|bien|chữ|chu|hóa đơn|hoa don|bill)/i.test(text)) return false;
   const context = messages.some((m) => m.contentType === "photo" ||
     /(?:mẫu|mau)\s+(?:này|nay|đó|do)|\d+\s*(?:cành|canh|cây|cay)/i.test(m.text)) || /\d+\s*(?:cành|canh|cây|cay)/i.test(text);
-  return context && /(?:chốt|chot|làm|lam|đặt|dat|lấy|lay)\s+(?:giúp|giup|cho|chậu|chau|mẫu|mau|đơn|don|lan|hoa|\d+)/i.test(text);
+  if (context && orchidRepeatRequest(text)) return true;
+  return context && /(?:chốt|chot|làm|lam|đặt|dat|lấy|lay)\s+(?:giúp|giup|cho|(?:e|em|anh|chị) chậu|chậu|chau|mẫu|mau|đơn|don|lan|hoa|\d+)/i.test(text);
 }
 
 export function parseOrchidOrderDecision(raw: string | null): OrchidOrderDecision {
@@ -178,10 +181,6 @@ export function formatOrchidOrderReview(review: OrchidOrderReview, customer: str
     `Khách hàng: ${name || "Chưa rõ tên"}`,
     `Cần xác minh: ${review.missing.join(", ")}.`,
   ].join("\n");
-}
-
-export function orchidOrderReviewReply(review: OrchidOrderReview, notified: boolean): string {
-  return `${notified ? "Em đã báo nhân viên kiểm tra đơn. " : "Em chưa xác nhận chuyển đơn đến nhân viên được. "}Anh/chị xác nhận giúp em ${review.missing.join(", ")} nhé. Đơn chưa lên bill và chưa xác nhận cắm/giao hoa ạ.`;
 }
 
 /** Follow-up confirmations must not create another warning for the same selected order. */
